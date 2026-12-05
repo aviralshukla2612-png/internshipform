@@ -220,6 +220,8 @@ export function PendulumApplicationForm({
   const pendulumLineRef = useRef<SVGLineElement>(null);
   const wipeRayLineRef = useRef<SVGLineElement>(null);
   const pendulumBobRef = useRef<HTMLDivElement>(null);
+  const pillBarRef = useRef<HTMLDivElement>(null);
+  const pillBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const animFrameRef = useRef<number | null>(null);
   const idleFrameRef = useRef<number | null>(null);
@@ -246,10 +248,11 @@ export function PendulumApplicationForm({
     const rect = stageRef.current?.getBoundingClientRect();
     const W = rect?.width || 620;
     const H = rect?.height || 500;
+    const isNarrow = W < 480;
     const px = W * 0.5;
-    const py = -6;
-    // Calibrated so at ±64° the bob rests cleanly in the upper left/right flank without covering pills, eyebrow text, or inputs
-    const L = Math.min(H * 0.36, W * 0.42);
+    // On narrow phones, anchor just below the top step pill bar so the bob never overlaps pills or step eyebrow text
+    const py = isNarrow ? 22 : -6;
+    const L = isNarrow ? Math.min(H * 0.26, W * 0.38) : Math.min(H * 0.36, W * 0.42);
     return { W, H, px, py, L };
   }, []);
 
@@ -418,6 +421,15 @@ export function PendulumApplicationForm({
     [focusStepInput, updatePendulumVisual, updateWipeClip],
   );
 
+  // Keep active step pill centered horizontally on narrow mobile screens without vertically scrolling the page
+  useEffect(() => {
+    const container = pillBarRef.current;
+    const btn = pillBtnRefs.current[pillActiveStep];
+    if (!container || !btn) return;
+    const targetLeft = btn.offsetLeft - container.clientWidth / 2 + btn.clientWidth / 2;
+    container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+  }, [pillActiveStep]);
+
   // Subtle organic idle sway + resize sync
   useEffect(() => {
     idleStartRef.current = performance.now();
@@ -468,7 +480,7 @@ export function PendulumApplicationForm({
     const rect = stageRef.current?.getBoundingClientRect();
     if (!rect) return;
     const px = rect.left + rect.width * 0.5;
-    const py = rect.top - 6;
+    const py = rect.top + (rect.width < 480 ? 22 : -6);
     const dx = e.clientX - px;
     const dy = Math.max(20, e.clientY - py);
     let angle = (Math.atan2(dx, dy) * 180) / Math.PI;
@@ -662,7 +674,7 @@ export function PendulumApplicationForm({
 
     return (
       <div
-        className="w-full h-full flex flex-col justify-between px-5 sm:px-7 pt-12 pb-3.5"
+        className="w-full h-full flex flex-col justify-between px-4 sm:px-7 pt-16 sm:pt-12 pb-4 sm:pb-3.5"
         style={{ background: cfg.bgStyle }}
       >
         {/* Subtle giant watermark number */}
@@ -881,7 +893,7 @@ export function PendulumApplicationForm({
                   tabIndex={isInteractive ? 0 : -1}
                   value={degreeName}
                   onChange={(e) => isInteractive && setDegreeName(e.target.value)}
-                  className="w-full px-3.5 py-3 bg-zinc-950/90 border-2 border-zinc-800 focus:border-sky-400 rounded-xl text-sm font-semibold text-white outline-none transition"
+                  className="w-full px-3.5 py-3 bg-zinc-950/90 border-2 border-zinc-800 focus:border-sky-400 rounded-xl text-base sm:text-sm font-semibold text-white outline-none transition"
                 >
                   <option value="B.Tech / B.E (Computer Science & Engineering)">
                     B.Tech / B.E (CSE / IT)
@@ -912,7 +924,7 @@ export function PendulumApplicationForm({
                       setInstitutionName(e.target.value);
                     }}
                     onKeyDown={isInteractive ? handleEnterKey : undefined}
-                    className="w-full px-3.5 py-3 bg-zinc-950/90 border-2 border-zinc-800 focus:border-sky-400 rounded-xl text-sm font-semibold text-white placeholder:text-zinc-600 placeholder:font-normal outline-none transition"
+                    className="w-full px-3.5 py-3 bg-zinc-950/90 border-2 border-zinc-800 focus:border-sky-400 rounded-xl text-base sm:text-sm font-semibold text-white placeholder:text-zinc-600 placeholder:font-normal outline-none transition"
                   />
                 </div>
 
@@ -924,7 +936,7 @@ export function PendulumApplicationForm({
                     tabIndex={isInteractive ? 0 : -1}
                     value={passingYear}
                     onChange={(e) => isInteractive && setPassingYear(Number(e.target.value))}
-                    className="w-full px-3.5 py-3 bg-zinc-950/90 border-2 border-zinc-800 focus:border-sky-400 rounded-xl text-sm font-semibold text-white outline-none transition"
+                    className="w-full px-3.5 py-3 bg-zinc-950/90 border-2 border-zinc-800 focus:border-sky-400 rounded-xl text-base sm:text-sm font-semibold text-white outline-none transition"
                   >
                     {[2028, 2027, 2026, 2025, 2024, 2023, 2022, 2021].map((y) => (
                       <option key={y} value={y}>
@@ -1089,7 +1101,7 @@ export function PendulumApplicationForm({
               tabIndex={isInteractive ? 0 : -1}
               onClick={isInteractive ? handleNext : undefined}
               disabled={isTransitioning}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm shadow-lg transition cursor-pointer disabled:opacity-60 ${cfg.btnClass}`}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl font-extrabold text-xs sm:text-sm shadow-lg transition cursor-pointer touch-manipulation disabled:opacity-60 ${cfg.btnClass}`}
             >
               <span>{cfg.nextLabel}</span>
               <ArrowRight className="w-4 h-4" />
@@ -1099,7 +1111,7 @@ export function PendulumApplicationForm({
               type="submit"
               tabIndex={isInteractive ? 0 : -1}
               disabled={isSubmitting || isTransitioning}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/30 transition cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/30 transition cursor-pointer touch-manipulation disabled:opacity-60"
             >
               {isSubmitting ? (
                 <>
@@ -1122,25 +1134,31 @@ export function PendulumApplicationForm({
   return (
     <form
       onSubmit={handleFinalSubmit}
-      className="relative w-full h-full min-h-[470px] lg:min-h-0 overflow-hidden bg-black"
+      className="relative w-full h-full min-h-[510px] sm:min-h-[520px] lg:min-h-0 overflow-hidden bg-black"
     >
-      <div ref={stageRef} className="relative w-full h-full min-h-[470px] lg:min-h-0">
-        {/* TOP FLOATING STEP PILL SWITCHER (INSPIRED BY IMPROVE.SKILLS) */}
-        <div className="absolute top-2 left-0 right-0 z-30 px-3 sm:px-5 flex justify-center pointer-events-none">
-          <div className="pointer-events-auto inline-flex items-center gap-1 bg-black/85 backdrop-blur-md border border-white/12 rounded-full px-2 py-1.5 shadow-2xl max-w-full overflow-x-auto">
+      <div ref={stageRef} className="relative w-full h-full min-h-[510px] sm:min-h-[520px] lg:min-h-0">
+        {/* TOP FLOATING STEP PILL SWITCHER (AUTO-CENTERED ON MOBILE, NO SCROLLBAR) */}
+        <div className="absolute top-2 left-0 right-0 z-30 px-2.5 sm:px-5 flex justify-center pointer-events-none">
+          <div
+            ref={pillBarRef}
+            className="pointer-events-auto no-scrollbar inline-flex items-center gap-0.5 sm:gap-1 bg-black/85 backdrop-blur-md border border-white/12 rounded-full px-1.5 sm:px-2 py-1 sm:py-1.5 shadow-2xl max-w-full overflow-x-auto"
+          >
             {STEPS.map((s, idx) => {
               const isCurrent = idx === pillActiveStep;
               const isDone = isStepCompleted(idx);
               return (
                 <button
                   key={s.id}
+                  ref={(el) => {
+                    pillBtnRefs.current[idx] = el;
+                  }}
                   type="button"
                   onClick={() => {
                     if (idx === activeStep || isTransitioningRef.current) return;
                     setErrorMessage(null);
                     swingToStep(idx);
                   }}
-                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold transition-all duration-200 cursor-pointer shrink-0 ${isCurrent
+                  className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold transition-all duration-200 cursor-pointer touch-manipulation shrink-0 ${isCurrent
                     ? "bg-white text-black shadow-sm"
                     : "text-zinc-400 hover:text-white"
                     }`}
@@ -1211,7 +1229,7 @@ export function PendulumApplicationForm({
           onPointerUp={handleBobPointerUp}
           onPointerCancel={handleBobPointerUp}
           title="Drag left or right to swing between form fields!"
-          className="absolute top-0 left-0 z-30 w-11 h-11 rounded-xl bg-zinc-950 border border-white/20 flex items-center justify-center shadow-[0_14px_30px_rgba(0,0,0,0.8)] cursor-grab active:cursor-grabbing select-none touch-none will-change-transform hover:border-white/40 transition-colors"
+          className="absolute top-0 left-0 z-30 w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-zinc-950 border border-white/20 flex items-center justify-center shadow-[0_14px_30px_rgba(0,0,0,0.8)] cursor-grab active:cursor-grabbing select-none touch-none will-change-transform hover:border-white/40 transition-colors"
         >
           <span
             className="font-black text-xs tracking-tighter select-none"

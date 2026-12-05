@@ -35,9 +35,13 @@ export function getEnvFallbackMarketingConfig(): PublicMarketingConfig {
 
 export async function getPublicMarketingConfigServer(): Promise<PublicMarketingConfig> {
   const fallback = getEnvFallbackMarketingConfig();
+  const publicApiUrl = process.env.NEXT_PUBLIC_API_URL || "";
+  const apiOriginFromPublic = publicApiUrl.startsWith("http")
+    ? publicApiUrl.replace(/\/api\/v1\/?$/, "")
+    : "";
   const backendOrigin =
     process.env.BACKEND_ORIGIN ||
-    process.env.NEXT_PUBLIC_API_URL?.replace(/\/api\/v1\/?$/, "") ||
+    apiOriginFromPublic ||
     "http://127.0.0.1:4000";
 
   try {

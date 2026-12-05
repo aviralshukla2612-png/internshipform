@@ -74,6 +74,8 @@ services:
       - NODE_ENV=production
       - TZ=Asia/Kolkata
       - NEXT_PUBLIC_API_URL=/api/v1
+      - BACKEND_ORIGIN=http://backend:4000
+      - NEXT_PUBLIC_SITE_URL=https://internship.emperorsmartsolutions.com
 
 volumes:
   postgres_data:

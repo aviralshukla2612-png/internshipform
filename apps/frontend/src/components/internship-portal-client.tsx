@@ -358,7 +358,13 @@ export function InternshipPortalClient({
                 </span>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <a
+                  href="#apply-form-panel"
+                  className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-extrabold transition active:scale-95"
+                >
+                  Apply Free ↓
+                </a>
                 {heroGlassState === "broken" && (
                   <button
                     type="button"
@@ -370,9 +376,11 @@ export function InternshipPortalClient({
                 )}
                 <Link
                   href="/track"
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 hover:text-white hover:border-blue-500 text-[11px] font-semibold transition"
+                  className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 hover:text-white hover:border-blue-500 text-[11px] font-semibold transition"
                 >
-                  <Search className="w-3 h-3 text-blue-400" /> Track Status
+                  <Search className="w-3 h-3 text-blue-400" />
+                  <span className="hidden xs:inline sm:inline">Track Status</span>
+                  <span className="sm:hidden">Track</span>
                 </Link>
               </div>
             </div>
@@ -435,7 +443,7 @@ export function InternshipPortalClient({
                   <TechStackSpotlight />
                 </div>
 
-                {/* LOWER BENTO: 5 OTHER EDITORIAL SCENE CARDS BELOW (2 + 3 ROWS) */}
+                {/* LOWER BENTO: 5 OTHER EDITORIAL SCENE CARDS BELOW (2+2+1 WIDE ON MOBILE, 2+3 ON TABLET/DESKTOP) */}
                 <div className="flex-1 min-h-0 flex flex-col gap-2">
                   {/* Row 2: 2 Medium Full-Bleed Scenes */}
                   <div className="grid grid-cols-2 gap-2 flex-1 min-h-0">
@@ -443,7 +451,7 @@ export function InternshipPortalClient({
                       <div
                         key={tile.title}
                         style={{ animationDelay: `${210 + idx * 70}ms` }}
-                        className="animate-card-rise group relative rounded-xl overflow-hidden bg-zinc-950 border border-white/10 hover:border-white/30 aspect-[16/10] lg:aspect-auto lg:h-full transition-colors duration-300"
+                        className="animate-card-rise group relative rounded-xl overflow-hidden bg-zinc-950 border border-white/10 hover:border-white/30 aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:h-full transition-colors duration-300"
                       >
                         <img
                           src={tile.image}
@@ -462,35 +470,52 @@ export function InternshipPortalClient({
                     ))}
                   </div>
 
-                  {/* Row 3: 3 Compact Full-Bleed Scenes */}
-                  <div className="grid grid-cols-3 gap-2 flex-1 min-h-0">
-                    {BOTTOM_TILES.map((tile, idx) => (
-                      <div
-                        key={tile.title}
-                        style={{ animationDelay: `${340 + idx * 70}ms` }}
-                        className="animate-card-rise group relative rounded-xl overflow-hidden bg-zinc-950 border border-white/10 hover:border-white/30 aspect-[4/3] lg:aspect-auto lg:h-full transition-colors duration-300"
-                      >
-                        <img
-                          src={tile.image}
-                          alt={`${tile.title} — ${tile.sub}`}
-                          className={`w-full h-full object-cover transition-transform duration-700 ease-out select-none group-hover:scale-105 ${tile.position}`}
-                        />
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent pt-7 pb-1.5 px-2 pointer-events-none">
-                          <div className="text-[10px] sm:text-[11px] font-extrabold text-white leading-tight truncate drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
-                            {tile.title}
-                          </div>
-                          <div className="text-[9px] sm:text-[10px] font-medium text-zinc-300/90 leading-tight truncate">
-                            {tile.sub}
+                  {/* Row 3: 2-Col + Full-Width Banner on Mobile (< sm) for Spacious Photos, 3-Col Bento on sm+/lg */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 flex-1 min-h-0">
+                    {BOTTOM_TILES.map((tile, idx) => {
+                      const isLastMobileWide = idx === BOTTOM_TILES.length - 1;
+                      return (
+                        <div
+                          key={tile.title}
+                          style={{ animationDelay: `${340 + idx * 70}ms` }}
+                          className={`animate-card-rise group relative rounded-xl overflow-hidden bg-zinc-950 border border-white/10 hover:border-white/30 lg:aspect-auto lg:h-full transition-colors duration-300 ${
+                            isLastMobileWide
+                              ? "col-span-2 sm:col-span-1 aspect-[21/9] sm:aspect-[4/3]"
+                              : "aspect-[4/3]"
+                          }`}
+                        >
+                          <img
+                            src={tile.image}
+                            alt={`${tile.title} — ${tile.sub}`}
+                            className={`w-full h-full object-cover transition-transform duration-700 ease-out select-none group-hover:scale-105 ${tile.position}`}
+                          />
+                          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent pt-7 pb-2 px-2.5 sm:px-2 pointer-events-none">
+                            <div className="text-[11px] font-extrabold text-white leading-tight truncate drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
+                              {tile.title}
+                            </div>
+                            <div className="text-[10px] font-medium text-zinc-300/90 leading-tight truncate">
+                              {isLastMobileWide ? (
+                                <>
+                                  <span className="sm:hidden">Navrangpura, Ahmedabad</span>
+                                  <span className="hidden sm:inline">{tile.sub}</span>
+                                </>
+                              ) : (
+                                tile.sub
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </div>
 
               {/* RIGHT SIDE: PENDULUM STEP-BY-STEP APPLICATION FORM */}
-              <div className="lg:col-span-7 bg-black flex flex-col justify-center min-h-0 lg:h-full">
+              <div
+                id="apply-form-panel"
+                className="lg:col-span-7 bg-black flex flex-col justify-center min-h-0 lg:h-full scroll-mt-14"
+              >
                 {submissionSuccess ? (
                   <div className="p-6 sm:p-8 py-10 text-center space-y-5">
                     <div className="w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center mx-auto">

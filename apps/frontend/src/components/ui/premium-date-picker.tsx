@@ -173,7 +173,7 @@ export function PremiumDatePicker({
       {/* Premium Popover Calendar */}
       {isOpen && (
         <div
-          className={`absolute top-full left-0 mt-1.5 z-50 w-72 border rounded-2xl shadow-2xl p-2.5 animate-in fade-in zoom-in-95 duration-150 ${
+          className={`absolute top-full left-0 mt-1.5 z-50 w-full max-w-[300px] min-w-[260px] border rounded-2xl shadow-2xl p-2.5 animate-in fade-in zoom-in-95 duration-150 ${
             isDark
               ? "bg-zinc-950 border-zinc-800 text-zinc-100 shadow-black/80"
               : "bg-white border-slate-200 text-slate-900"

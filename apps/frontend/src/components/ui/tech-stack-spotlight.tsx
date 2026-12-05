@@ -130,7 +130,7 @@ export function TechStackSpotlight() {
       <button
         type="button"
         onClick={() => setActiveIdx(prevIdx)}
-        className="relative z-10 w-[26%] text-left text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-300 transition-all duration-300 truncate cursor-pointer opacity-60 hover:opacity-100"
+        className="relative z-10 w-[21%] sm:w-[26%] text-left text-[9px] sm:text-[10px] font-bold uppercase tracking-wider sm:tracking-widest text-zinc-500 hover:text-zinc-300 transition-all duration-300 truncate cursor-pointer opacity-60 hover:opacity-100 touch-manipulation"
         title={`View ${prevItem.name}`}
       >
         {prevItem.name}
@@ -140,15 +140,15 @@ export function TechStackSpotlight() {
       <button
         type="button"
         onClick={() => setActiveIdx(nextIdx)}
-        className="relative z-10 flex-1 flex items-center justify-center overflow-hidden h-full cursor-pointer"
+        className="relative z-10 flex-1 min-w-0 flex items-center justify-center overflow-hidden h-full cursor-pointer px-1 touch-manipulation"
         title="Click to cycle tech stack"
       >
         <div
           key={active.name}
-          className="animate-stack-flip inline-flex items-center gap-2 whitespace-nowrap"
+          className="animate-stack-flip inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap min-w-0"
         >
           <span
-            className="text-xs sm:text-[13px] font-black uppercase tracking-[0.14em] transition-colors"
+            className="text-[11px] sm:text-[13px] font-black uppercase tracking-[0.1em] sm:tracking-[0.14em] transition-colors shrink-0"
             style={{
               color: active.accent,
               textShadow: `0 0 18px ${active.glow}`,
@@ -156,8 +156,8 @@ export function TechStackSpotlight() {
           >
             {active.name}
           </span>
-          <span className="h-3 w-[1px] bg-white/15" />
-          <span className="text-[10px] font-semibold text-zinc-300 tracking-wide">
+          <span className="h-3 w-[1px] bg-white/15 shrink-0" />
+          <span className="text-[9.5px] sm:text-[10px] font-semibold text-zinc-300 tracking-wide truncate">
             {active.tag}
           </span>
         </div>
@@ -167,7 +167,7 @@ export function TechStackSpotlight() {
       <button
         type="button"
         onClick={() => setActiveIdx(nextIdx)}
-        className="relative z-10 w-[26%] text-right text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-300 transition-all duration-300 truncate cursor-pointer opacity-60 hover:opacity-100"
+        className="relative z-10 w-[21%] sm:w-[26%] text-right text-[9px] sm:text-[10px] font-bold uppercase tracking-wider sm:tracking-widest text-zinc-500 hover:text-zinc-300 transition-all duration-300 truncate cursor-pointer opacity-60 hover:opacity-100 touch-manipulation"
         title={`View ${nextItem.name}`}
       >
         {nextItem.name}

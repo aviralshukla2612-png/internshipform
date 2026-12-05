@@ -425,7 +425,7 @@ export function GlassShatterOverlay({
           onClick={(e) => startShatter(e.clientX, e.clientY)}
           onMouseMove={(e) => setHoverPos({ x: e.clientX, y: e.clientY })}
           onMouseLeave={() => setHoverPos(null)}
-          className="absolute inset-0 z-0 select-none cursor-pointer overflow-hidden"
+          className="absolute inset-0 z-0 select-none cursor-pointer touch-manipulation overflow-hidden"
           style={{
             background: "linear-gradient(135deg, #000000 0%, #050507 50%, #000000 100%)",
           }}
@@ -461,15 +461,15 @@ export function GlassShatterOverlay({
 
       {/* LAYER 3 (z-20): FOREGROUND TEXT — ALWAYS IN FRONT OF GLASS & CRACKS */}
       <div
-        className={`absolute inset-0 z-20 flex flex-col items-center justify-center px-6 text-center select-none pointer-events-none transition-all duration-500 ease-out ${
+        className={`absolute inset-0 z-20 flex flex-col items-center justify-center px-4 sm:px-6 text-center select-none pointer-events-none transition-all duration-500 ease-out ${
           glassState === "shattering" ? "opacity-0 scale-105" : "opacity-100 scale-100"
         }`}
       >
-        <div className="relative max-w-4xl mx-auto space-y-5">
+        <div className="relative w-full max-w-4xl mx-auto space-y-4 sm:space-y-5">
           <h1
             className="font-black uppercase tracking-tight leading-[0.94] text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.92)]"
             style={{
-              fontSize: "clamp(2.5rem, 7.6vw, 6.2rem)",
+              fontSize: "clamp(2.05rem, 9.6vw, 6.2rem)",
               letterSpacing: "-0.04em",
             }}
           >
@@ -485,7 +485,7 @@ export function GlassShatterOverlay({
             </span>
           </h1>
 
-          <p className="text-sm sm:text-base text-zinc-300 max-w-xl mx-auto font-medium leading-relaxed drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
+          <p className="text-xs sm:text-base text-zinc-300 max-w-xs sm:max-w-xl mx-auto font-medium leading-relaxed drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
             Break through theory classes into real-world production engineering.
           </p>
 
@@ -500,20 +500,22 @@ export function GlassShatterOverlay({
                 e.stopPropagation();
                 startShatter(window.innerWidth * 0.5, window.innerHeight * 0.46);
               }}
-              className={`group inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-white text-black font-black text-sm sm:text-base shadow-[0_0_35px_rgba(255,255,255,0.2)] hover:scale-[1.03] active:scale-[0.98] transition ${
+              className={`group inline-flex items-center gap-2 sm:gap-2.5 px-5 sm:px-7 py-3 sm:py-3.5 rounded-2xl bg-white text-black font-black text-xs sm:text-base shadow-[0_0_35px_rgba(255,255,255,0.2)] hover:scale-[1.03] active:scale-[0.98] touch-manipulation transition ${
                 glassState === "intact"
                   ? "pointer-events-auto cursor-pointer"
                   : "pointer-events-none"
               }`}
             >
-              <span>Click Anywhere to Break Glass</span>
-              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white group-hover:translate-x-0.5 transition">
+              <span className="sm:hidden">Tap Anywhere to Break Glass</span>
+              <span className="hidden sm:inline">Click Anywhere to Break Glass</span>
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white group-hover:translate-x-0.5 transition shrink-0">
                 <ArrowRight className="w-3.5 h-3.5" />
               </span>
             </button>
 
-            <p className="text-xs text-zinc-500 font-medium">
-              Click anywhere on the screen to break the glass
+            <p className="text-[11px] sm:text-xs text-zinc-500 font-medium">
+              <span className="sm:hidden">Tap anywhere on the screen to break the glass</span>
+              <span className="hidden sm:inline">Click anywhere on the screen to break the glass</span>
             </p>
           </div>
         </div>
