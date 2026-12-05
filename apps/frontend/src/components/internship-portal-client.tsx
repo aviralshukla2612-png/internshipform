@@ -308,29 +308,32 @@ export function InternshipPortalClient({
       {isSiteRevealed && (
         <div className="flex flex-col flex-1 min-h-0 lg:h-full">
           {/* TOP HEADER WITH STACKED EMPEROR SMART SOLUTIONS BRAND LOCKUP */}
-          <header className="border-b border-zinc-900 bg-black/95 backdrop-blur-md shrink-0 z-40">
+          <header className="border-b border-zinc-900 bg-black shrink-0 z-40">
             <div className="max-w-7xl mx-auto px-3 sm:px-6 h-[66px] sm:h-[76px] flex items-center justify-between gap-3">
               <div className="group inline-flex flex-col items-center justify-center shrink-0 select-none">
-                <div className="relative inline-flex items-center justify-center logo-glow-pulse">
+                <div className="relative inline-flex items-center justify-center">
+                  <span aria-hidden="true" className="logo-glow-aura" />
                   <img
                     src="/logo.webp"
                     alt="Emperor Smart Solutions"
-                    className="h-8 sm:h-10 w-auto object-contain shrink-0"
+                    className="relative z-10 h-8 sm:h-10 w-auto object-contain shrink-0"
                   />
-                  <span aria-hidden="true" className="logo-chrome-shine" />
+                  <span aria-hidden="true" className="logo-chrome-shine z-20" />
                 </div>
-                <span
-                  className="mt-[3px] text-[9.5px] sm:text-[11px] font-bold uppercase leading-none tracking-[0.22em] sm:tracking-[0.24em] mr-[-0.22em] sm:mr-[-0.24em] logo-text-shine"
-                  style={{ fontFamily: "var(--font-brand)" }}
-                >
-                  EMPEROR
-                </span>
-                <span
-                  className="mt-[2px] text-[5px] sm:text-[6px] font-medium uppercase leading-none tracking-[0.15em] sm:tracking-[0.16em] mr-[-0.15em] sm:mr-[-0.16em] logo-text-shine-sub"
-                  style={{ fontFamily: "var(--font-brand)" }}
-                >
-                  SMART SOLUTIONS
-                </span>
+                <div className="logo-text-shine-wrap mt-[3px]">
+                  <span
+                    className="text-[9.5px] sm:text-[11px] font-bold uppercase text-zinc-200 leading-none tracking-[0.22em] sm:tracking-[0.24em] mr-[-0.22em] sm:mr-[-0.24em]"
+                    style={{ fontFamily: "var(--font-brand)" }}
+                  >
+                    EMPEROR
+                  </span>
+                  <span
+                    className="mt-[2px] text-[5px] sm:text-[6px] font-medium uppercase text-zinc-400 leading-none tracking-[0.15em] sm:tracking-[0.16em] mr-[-0.15em] sm:mr-[-0.16em]"
+                    style={{ fontFamily: "var(--font-brand)" }}
+                  >
+                    SMART SOLUTIONS
+                  </span>
+                </div>
               </div>
 
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -359,7 +362,7 @@ export function InternshipPortalClient({
           <main className="flex-1 min-h-0 flex flex-col justify-center px-3 sm:px-6 py-2.5 sm:py-3 max-w-7xl mx-auto w-full">
             <section
               id="apply-form-panel"
-              className="flex-1 lg:min-h-0 lg:max-h-[660px] w-full rounded-2xl sm:rounded-3xl bg-black border border-zinc-800/90 shadow-[0_0_90px_rgba(37,99,235,0.09)] flex flex-col justify-center relative z-20"
+              className="flex-1 lg:min-h-0 lg:max-h-[660px] w-full rounded-2xl sm:rounded-3xl bg-black border border-zinc-800/90 shadow-[0_0_40px_rgba(37,99,235,0.08)] flex flex-col justify-center relative z-20"
             >
               {submissionSuccess ? (
                 <div className="p-6 sm:p-10 text-center space-y-5">

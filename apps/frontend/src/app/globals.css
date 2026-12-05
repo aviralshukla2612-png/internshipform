@@ -186,51 +186,71 @@ body {
 
 @keyframes logoIconShineSweep {
   0% {
-    transform: translateX(-145%) skewX(-22deg);
+    transform: translate3d(-145%, 0, 0) skewX(-22deg);
     opacity: 0;
   }
   6% {
     opacity: 1;
   }
   34% {
-    transform: translateX(175%) skewX(-22deg);
+    transform: translate3d(175%, 0, 0) skewX(-22deg);
     opacity: 1;
   }
   38% {
     opacity: 0;
   }
   100% {
-    transform: translateX(175%) skewX(-22deg);
+    transform: translate3d(175%, 0, 0) skewX(-22deg);
     opacity: 0;
   }
 }
 
-@keyframes logoTextShineSweep {
+@keyframes logoTextBeamSweep {
   0%,
-  6% {
-    background-position: 100% 50%;
+  5% {
+    transform: translate3d(-135%, 0, 0) skewX(-22deg);
+    opacity: 0;
   }
-  40%,
+  10% {
+    opacity: 1;
+  }
+  38% {
+    transform: translate3d(165%, 0, 0) skewX(-22deg);
+    opacity: 1;
+  }
+  43%,
   100% {
-    background-position: 0% 50%;
+    transform: translate3d(165%, 0, 0) skewX(-22deg);
+    opacity: 0;
   }
 }
 
-@keyframes logoHaloPulse {
+@keyframes logoGlowOpacity {
   0%,
   100% {
-    filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.14));
+    opacity: 0.2;
   }
   20% {
-    filter: drop-shadow(0 0 14px rgba(191, 219, 254, 0.45));
+    opacity: 0.65;
   }
   42% {
-    filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.14));
+    opacity: 0.2;
   }
 }
 
-.logo-glow-pulse {
-  animation: logoHaloPulse 3.6s ease-in-out infinite;
+.logo-glow-aura {
+  position: absolute;
+  inset: -6px -10px;
+  pointer-events: none;
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(191, 219, 254, 0.34) 0%,
+    rgba(255, 255, 255, 0.08) 45%,
+    transparent 74%
+  );
+  will-change: opacity;
+  animation: logoGlowOpacity 3.6s ease-in-out infinite;
 }
 
 .logo-chrome-shine {
@@ -238,6 +258,7 @@ body {
   inset: 0;
   pointer-events: none;
   overflow: hidden;
+  contain: strict;
   -webkit-mask-image: url("/logo.webp");
   mask-image: url("/logo.webp");
   -webkit-mask-size: contain;
@@ -261,51 +282,43 @@ body {
     rgba(255, 255, 255, 0.22) 64%,
     transparent 76%
   );
+  will-change: transform, opacity;
   animation: logoIconShineSweep 3.6s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
 }
 
-.logo-text-shine {
-  background-image: linear-gradient(
-    110deg,
-    #d4d4d8 0%,
-    #e4e4e7 36%,
-    #ffffff 47%,
-    #dbeafe 50%,
-    #ffffff 53%,
-    #e4e4e7 64%,
-    #d4d4d8 100%
-  );
-  background-size: 260% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: logoTextShineSweep 3.6s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
+.logo-text-shine-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background-color: #000000;
+  isolation: isolate;
+  overflow: hidden;
+  padding-inline: 2px;
 }
 
-.logo-text-shine-sub {
-  background-image: linear-gradient(
-    110deg,
-    #a1a1aa 0%,
-    #d4d4d8 36%,
-    #ffffff 48%,
-    #bfdbfe 51%,
-    #ffffff 54%,
-    #d4d4d8 64%,
-    #a1a1aa 100%
+.logo-text-shine-wrap::after {
+  content: "";
+  position: absolute;
+  inset: -20% -25%;
+  pointer-events: none;
+  mix-blend-mode: color-dodge;
+  background: linear-gradient(
+    108deg,
+    transparent 26%,
+    rgba(219, 234, 254, 0.28) 40%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(191, 219, 254, 0.28) 60%,
+    transparent 74%
   );
-  background-size: 260% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: logoTextShineSweep 3.6s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
-  animation-delay: 80ms;
+  will-change: transform, opacity;
+  animation: logoTextBeamSweep 3.6s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .logo-glow-pulse,
+  .logo-glow-aura,
   .logo-chrome-shine::after,
-  .logo-text-shine,
-  .logo-text-shine-sub {
+  .logo-text-shine-wrap::after {
     animation: none;
   }
 }

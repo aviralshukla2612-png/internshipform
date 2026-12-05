@@ -52,6 +52,58 @@ const PROGRAM_HIGHLIGHTS = [
   },
 ];
 
+const ProgramDetailsCorner = React.memo(function ProgramDetailsCorner({
+  programValueInr,
+}: {
+  programValueInr: number;
+}) {
+  return (
+    <aside className="relative z-10 lg:w-[295px] xl:w-[320px] shrink-0 border-t lg:border-t-0 lg:border-r border-white/[0.08] px-5 py-5 sm:px-8 sm:py-6 lg:pl-7 lg:pr-6 lg:pt-24 lg:pb-7 flex flex-col justify-center">
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-display text-2xl sm:text-[28px] font-extrabold text-white tracking-tight leading-none">
+            ₹{programValueInr.toLocaleString("en-IN")}
+          </span>
+          <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] font-bold tracking-wide">
+            Apply Free (₹0)
+          </span>
+        </div>
+        <p className="text-xs font-medium text-zinc-300">
+          All-Inclusive (Post-Selection)
+        </p>
+        <p className="text-[11px] font-medium text-zinc-400/80">
+          Installments Available
+        </p>
+      </div>
+
+      <div className="h-px bg-white/[0.08] my-3.5 lg:my-4" />
+
+      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+        {PROGRAM_HIGHLIGHTS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <li key={item.title} className="flex items-start gap-2.5 min-w-0">
+              <div
+                className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}
+              >
+                <Icon className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs sm:text-[13px] font-semibold text-white leading-tight">
+                  {item.title}
+                </div>
+                <div className="text-[11px] text-zinc-400 leading-snug mt-0.5">
+                  {item.desc}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </aside>
+  );
+});
+
 interface StepConfig {
   id: string;
   num: string;
@@ -251,29 +303,37 @@ export function PendulumApplicationForm({
 }: PendulumApplicationFormProps) {
   const [activeStep, setActiveStep] = useState(0);
   const [incomingStep, setIncomingStep] = useState<number | null>(null);
-  const [chromeStep, setChromeStep] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const revealLayerRef = useRef<HTMLDivElement>(null);
-  const pendulumLineRef = useRef<SVGLineElement>(null);
-  const wipeRayLineRef = useRef<SVGLineElement>(null);
+  const pendulumArmRef = useRef<HTMLDivElement>(null);
+  const pendulumRodRef = useRef<HTMLDivElement>(null);
+  const wipeRayRef = useRef<HTMLDivElement>(null);
   const pendulumBobRef = useRef<HTMLDivElement>(null);
+  const pendulumBobLabelRef = useRef<HTMLSpanElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
   const animFrameRef = useRef<number | null>(null);
   const idleFrameRef = useRef<number | null>(null);
   const idleStartRef = useRef<number>(0);
 
   const activeStepRef = useRef(0);
+  const chromeStepRef = useRef(0);
   const restSideRef = useRef<1 | -1>(1);
   const currentAngleRef = useRef<number>(REST_ANGLE);
   const isTransitioningRef = useRef(false);
+  const wipeRayVisibleRef = useRef(false);
+
+  // Cached stage geometry (updated only via ResizeObserver — zero getBoundingClientRect in rAF!)
+  const geomRef = useRef({ W: 1120, H: 600, px: 560, py: 0, L: 260, R: 1900 });
 
   // Drag-to-wipe state
   const isDraggingRef = useRef(false);
   const dragDirRef = useRef<1 | -1>(-1);
   const dragTargetRef = useRef<number>(1);
   const pointerIdRef = useRef<number | null>(null);
+  const dragRectRef = useRef<{ left: number; top: number; width: number } | null>(null);
 
   // Focus refs
   const whatsappInputRef = useRef<HTMLInputElement>(null);
@@ -281,82 +341,96 @@ export function PendulumApplicationForm({
   const emailInputRef = useRef<HTMLInputElement>(null);
   const collegeInputRef = useRef<HTMLInputElement>(null);
 
-  const getGeometry = useCallback(() => {
-    const rect = stageRef.current?.getBoundingClientRect();
-    const W = rect?.width || 960;
-    const H = rect?.height || 440;
+  const syncGeometry = useCallback(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const W = el.clientWidth || 960;
+    const H = el.clientHeight || 520;
     const isNarrow = W < 540;
     const px = W * 0.5;
-    const py = -6;
-    // Calibrated cleanly across unified full-width desktop stage and stacked mobile view
+    const py = 0;
     const L = isNarrow ? Math.min(H * 0.22, W * 0.38) : Math.min(H * 0.46, W * 0.36);
-    return { W, H, px, py, L };
+    const R = Math.hypot(W, H) * 2.2;
+
+    geomRef.current = { W, H, px, py, L, R };
+
+    if (pendulumRodRef.current) {
+      pendulumRodRef.current.style.height = `${L.toFixed(1)}px`;
+    }
+    if (pendulumBobRef.current) {
+      pendulumBobRef.current.style.top = `${L.toFixed(1)}px`;
+    }
+    if (wipeRayRef.current) {
+      wipeRayRef.current.style.height = `${R.toFixed(1)}px`;
+    }
   }, []);
 
-  const updatePendulumVisual = useCallback(
-    (angleDeg: number, showFullWipeRay: boolean) => {
-      currentAngleRef.current = angleDeg;
-      const { W, H, px, py, L } = getGeometry();
-      const rad = (angleDeg * Math.PI) / 180;
-      const bx = px + L * Math.sin(rad);
-      const by = py + L * Math.cos(rad);
+  // Direct DOM chrome sync — updates bob/rod/ray/progress with ZERO React re-renders mid-swing
+  const applyChromeToDom = useCallback((idx: number) => {
+    if (chromeStepRef.current === idx) return;
+    chromeStepRef.current = idx;
+    const cfg = STEPS[idx] || STEPS[0];
+    if (pendulumRodRef.current) {
+      pendulumRodRef.current.style.backgroundColor = cfg.lineColor;
+    }
+    if (wipeRayRef.current) {
+      wipeRayRef.current.style.backgroundColor = cfg.lineColor;
+    }
+    if (pendulumBobLabelRef.current) {
+      pendulumBobLabelRef.current.textContent = cfg.num;
+      pendulumBobLabelRef.current.style.color = cfg.dotColor;
+    }
+    if (progressBarRef.current) {
+      progressBarRef.current.style.width = `${((idx + 1) / STEPS.length) * 100}%`;
+      progressBarRef.current.style.backgroundColor = cfg.accentText;
+    }
+  }, []);
 
-      if (pendulumLineRef.current) {
-        pendulumLineRef.current.setAttribute("x1", px.toFixed(1));
-        pendulumLineRef.current.setAttribute("y1", py.toFixed(1));
-        pendulumLineRef.current.setAttribute("x2", bx.toFixed(1));
-        pendulumLineRef.current.setAttribute("y2", by.toFixed(1));
-      }
+  // Pure GPU-composited rotation update (zero layout reads, zero SVG repaints)
+  const updatePendulumVisual = useCallback((angleDeg: number, showFullWipeRay: boolean) => {
+    currentAngleRef.current = angleDeg;
+    const rotTransform = `rotate3d(0, 0, 1, ${(-angleDeg).toFixed(2)}deg)`;
 
-      if (wipeRayLineRef.current) {
-        if (showFullWipeRay) {
-          const R = Math.hypot(W, H) * 1.5;
-          const rx = px + R * Math.sin(rad);
-          const ry = py + R * Math.cos(rad);
-          wipeRayLineRef.current.setAttribute("x1", px.toFixed(1));
-          wipeRayLineRef.current.setAttribute("y1", py.toFixed(1));
-          wipeRayLineRef.current.setAttribute("x2", rx.toFixed(1));
-          wipeRayLineRef.current.setAttribute("y2", ry.toFixed(1));
-          wipeRayLineRef.current.style.opacity = "1";
-        } else {
-          wipeRayLineRef.current.style.opacity = "0";
+    if (pendulumArmRef.current) {
+      pendulumArmRef.current.style.transform = rotTransform;
+    }
+
+    if (wipeRayRef.current) {
+      if (showFullWipeRay) {
+        wipeRayRef.current.style.transform = rotTransform;
+        if (!wipeRayVisibleRef.current) {
+          wipeRayVisibleRef.current = true;
+          wipeRayRef.current.style.opacity = "1";
         }
+      } else if (wipeRayVisibleRef.current) {
+        wipeRayVisibleRef.current = false;
+        wipeRayRef.current.style.opacity = "";
       }
+    }
+  }, []);
 
-      if (pendulumBobRef.current) {
-        const bobSize = pendulumBobRef.current.offsetWidth || 44;
-        const half = bobSize / 2;
-        pendulumBobRef.current.style.transform = `translate3d(${(bx - half).toFixed(1)}px, ${(by - half).toFixed(1)}px, 0) rotate(${(-angleDeg).toFixed(2)}deg)`;
-      }
-    },
-    [getGeometry],
-  );
+  // Lean 6-vertex diagonal wipe clip using cached geometry (zero DOM reads per frame)
+  const updateWipeClip = useCallback((angleDeg: number, wipeDir: 1 | -1) => {
+    const revealEl = revealLayerRef.current;
+    if (!revealEl) return;
 
-  const updateWipeClip = useCallback(
-    (angleDeg: number, wipeDir: 1 | -1) => {
-      const revealEl = revealLayerRef.current;
-      if (!revealEl) return;
+    const { px, py, R } = geomRef.current;
+    const startA = wipeDir === -1 ? angleDeg : -EDGE_ANGLE;
+    const endA = wipeDir === -1 ? EDGE_ANGLE : angleDeg;
+    const span = endA - startA;
+    const radFactor = Math.PI / 180;
 
-      const { W, H, px, py } = getGeometry();
-      const R = Math.hypot(W, H) * 2.5;
-      const points: string[] = [`${px.toFixed(1)}px ${py.toFixed(1)}px`];
-      const steps = 12;
+    let poly = `${px.toFixed(1)}px ${py.toFixed(1)}px`;
+    const steps = 4;
+    for (let i = 0; i <= steps; i++) {
+      const aRad = (startA + (span * i) / steps) * radFactor;
+      const x = px + R * Math.sin(aRad);
+      const y = py + R * Math.cos(aRad);
+      poly += `, ${x.toFixed(1)}px ${y.toFixed(1)}px`;
+    }
 
-      const startA = wipeDir === -1 ? angleDeg : -EDGE_ANGLE;
-      const endA = wipeDir === -1 ? EDGE_ANGLE : angleDeg;
-
-      for (let i = 0; i <= steps; i++) {
-        const aDeg = startA + ((endA - startA) * i) / steps;
-        const aRad = (aDeg * Math.PI) / 180;
-        const x = px + R * Math.sin(aRad);
-        const y = py + R * Math.cos(aRad);
-        points.push(`${x.toFixed(1)}px ${y.toFixed(1)}px`);
-      }
-
-      revealEl.style.clipPath = `polygon(${points.join(", ")})`;
-    },
-    [getGeometry],
-  );
+    revealEl.style.clipPath = `polygon(${poly})`;
+  }, []);
 
   const focusStepInput = useCallback((stepIdx: number) => {
     window.setTimeout(() => {
@@ -379,6 +453,7 @@ export function PendulumApplicationForm({
         return;
       }
 
+      syncGeometry();
       isTransitioningRef.current = true;
       setIsTransitioning(true);
       setIncomingStep(targetIdx);
@@ -392,9 +467,9 @@ export function PendulumApplicationForm({
       const edgeEnd = toSide * EDGE_ANGLE;
       const finalRestAngle = toSide * REST_ANGLE;
 
-      const windUpMs = 190;
-      const sweepMs = 760;
-      const settleMs = 420;
+      const windUpMs = 170;
+      const sweepMs = 680;
+      const settleMs = 360;
       const t0 = performance.now();
 
       let chromeSwitched = false;
@@ -420,7 +495,7 @@ export function PendulumApplicationForm({
 
           if (!chromeSwitched && rawP >= 0.48) {
             chromeSwitched = true;
-            setChromeStep(targetIdx);
+            applyChromeToDom(targetIdx);
           }
           animFrameRef.current = requestAnimationFrame(frame);
         } else if (elapsed < windUpMs + sweepMs + settleMs) {
@@ -428,8 +503,8 @@ export function PendulumApplicationForm({
             committed = true;
             activeStepRef.current = targetIdx;
             restSideRef.current = toSide;
+            applyChromeToDom(targetIdx);
             setActiveStep(targetIdx);
-            setChromeStep(targetIdx);
             setIncomingStep(null);
             if (revealLayerRef.current) {
               revealLayerRef.current.style.clipPath = "";
@@ -450,16 +525,17 @@ export function PendulumApplicationForm({
 
       animFrameRef.current = requestAnimationFrame(frame);
     },
-    [focusStepInput, updatePendulumVisual, updateWipeClip],
+    [applyChromeToDom, focusStepInput, syncGeometry, updatePendulumVisual, updateWipeClip],
   );
 
-  // Subtle organic idle sway + resize sync
+  // Subtle GPU-composited idle sway + ResizeObserver geometry cache + tab visibility pause
   useEffect(() => {
+    syncGeometry();
     idleStartRef.current = performance.now();
     updatePendulumVisual(restSideRef.current * REST_ANGLE, false);
 
     const idleLoop = (now: number) => {
-      if (!isTransitioningRef.current && !isDraggingRef.current) {
+      if (!document.hidden && !isTransitioningRef.current && !isDraggingRef.current) {
         const secs = (now - idleStartRef.current) / 1000;
         const sway = Math.sin(secs * 1.55) * 2.3;
         updatePendulumVisual(restSideRef.current * REST_ANGLE + sway, false);
@@ -467,19 +543,44 @@ export function PendulumApplicationForm({
       idleFrameRef.current = requestAnimationFrame(idleLoop);
     };
 
-    idleFrameRef.current = requestAnimationFrame(idleLoop);
-
-    const handleResize = () => {
-      updatePendulumVisual(currentAngleRef.current, isDraggingRef.current);
+    const startIdle = () => {
+      if (idleFrameRef.current === null) {
+        idleStartRef.current = performance.now();
+        idleFrameRef.current = requestAnimationFrame(idleLoop);
+      }
     };
-    window.addEventListener("resize", handleResize);
+
+    const stopIdle = () => {
+      if (idleFrameRef.current !== null) {
+        cancelAnimationFrame(idleFrameRef.current);
+        idleFrameRef.current = null;
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) stopIdle();
+      else startIdle();
+    };
+
+    startIdle();
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && stageRef.current) {
+      observer = new ResizeObserver(() => {
+        syncGeometry();
+        updatePendulumVisual(currentAngleRef.current, isDraggingRef.current);
+      });
+      observer.observe(stageRef.current);
+    }
 
     return () => {
-      window.removeEventListener("resize", handleResize);
-      if (idleFrameRef.current) cancelAnimationFrame(idleFrameRef.current);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      observer?.disconnect();
+      stopIdle();
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     };
-  }, [updatePendulumVisual]);
+  }, [syncGeometry, updatePendulumVisual]);
 
   // Interactive drag-to-wipe on the pendulum bob
   const handleBobPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -488,6 +589,12 @@ export function PendulumApplicationForm({
     e.currentTarget.setPointerCapture(e.pointerId);
     pointerIdRef.current = e.pointerId;
     isDraggingRef.current = true;
+
+    syncGeometry();
+    const rect = stageRef.current?.getBoundingClientRect();
+    dragRectRef.current = rect
+      ? { left: rect.left, top: rect.top, width: rect.width }
+      : null;
 
     const cur = activeStepRef.current;
     const target = cur < STEPS.length - 1 ? cur + 1 : 0;
@@ -500,10 +607,10 @@ export function PendulumApplicationForm({
 
   const handleBobPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggingRef.current || pointerIdRef.current !== e.pointerId) return;
-    const rect = stageRef.current?.getBoundingClientRect();
+    const rect = dragRectRef.current;
     if (!rect) return;
     const px = rect.left + rect.width * 0.5;
-    const py = rect.top - 6;
+    const py = rect.top;
     const dx = e.clientX - px;
     const dy = Math.max(20, e.clientY - py);
     let angle = (Math.atan2(dx, dy) * 180) / Math.PI;
@@ -516,13 +623,14 @@ export function PendulumApplicationForm({
       dragDirRef.current === -1
         ? (EDGE_ANGLE - angle) / (EDGE_ANGLE * 2)
         : (angle + EDGE_ANGLE) / (EDGE_ANGLE * 2);
-    setChromeStep(progress > 0.5 ? dragTargetRef.current : activeStepRef.current);
+    applyChromeToDom(progress > 0.5 ? dragTargetRef.current : activeStepRef.current);
   };
 
   const handleBobPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggingRef.current || pointerIdRef.current !== e.pointerId) return;
     isDraggingRef.current = false;
     pointerIdRef.current = null;
+    dragRectRef.current = null;
 
     const currentA = currentAngleRef.current;
     const wipeDir = dragDirRef.current;
@@ -544,8 +652,8 @@ export function PendulumApplicationForm({
     const edgeGoal = shouldComplete ? toSide * EDGE_ANGLE : restSideRef.current * EDGE_ANGLE;
     const finalRestAngle = toSide * REST_ANGLE;
 
-    const finishMs = 340;
-    const settleMs = 340;
+    const finishMs = 300;
+    const settleMs = 300;
     const t0 = performance.now();
     let committed = false;
 
@@ -563,11 +671,11 @@ export function PendulumApplicationForm({
           if (shouldComplete) {
             activeStepRef.current = targetIdx;
             restSideRef.current = toSide;
+            applyChromeToDom(targetIdx);
             setActiveStep(targetIdx);
-            setChromeStep(targetIdx);
             setErrorMessage(null);
           } else {
-            setChromeStep(activeStepRef.current);
+            applyChromeToDom(activeStepRef.current);
           }
           setIncomingStep(null);
           if (revealLayerRef.current) {
@@ -686,50 +794,8 @@ export function PendulumApplicationForm({
           </div>
         )}
 
-        {/* LEFT SIDE CORNER INSIDE PENDULUM STAGE: PROGRAM FEE & HIGHLIGHTS LIST */}
-        <aside className="relative z-10 lg:w-[295px] xl:w-[320px] shrink-0 border-t lg:border-t-0 lg:border-r border-white/[0.08] px-5 py-5 sm:px-8 sm:py-6 lg:pl-7 lg:pr-6 lg:pt-24 lg:pb-7 flex flex-col justify-center">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-display text-2xl sm:text-[28px] font-extrabold text-white tracking-tight leading-none">
-                ₹{programValueInr.toLocaleString("en-IN")}
-              </span>
-              <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] font-bold tracking-wide">
-                Apply Free (₹0)
-              </span>
-            </div>
-            <p className="text-xs font-medium text-zinc-300">
-              All-Inclusive (Post-Selection)
-            </p>
-            <p className="text-[11px] font-medium text-zinc-400/80">
-              Installments Available
-            </p>
-          </div>
-
-          <div className="h-px bg-white/[0.08] my-3.5 lg:my-4" />
-
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-            {PROGRAM_HIGHLIGHTS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <li key={item.title} className="flex items-start gap-2.5 min-w-0">
-                  <div
-                    className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}
-                  >
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs sm:text-[13px] font-semibold text-white leading-tight">
-                      {item.title}
-                    </div>
-                    <div className="text-[11px] text-zinc-400 leading-snug mt-0.5">
-                      {item.desc}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </aside>
+        {/* LEFT SIDE CORNER INSIDE PENDULUM STAGE: MEMOIZED PROGRAM FEE & HIGHLIGHTS LIST */}
+        <ProgramDetailsCorner programValueInr={programValueInr} />
 
         {/* RIGHT MAIN FORM AREA INSIDE THE SAME PENDULUM STAGE */}
         <div className="relative z-10 flex-1 min-w-0 min-h-[430px] sm:min-h-[460px] lg:min-h-0 flex flex-col justify-between px-5 sm:px-8 lg:px-10 xl:px-14 pt-14 sm:pt-16 pb-5 sm:pb-6">
@@ -1193,7 +1259,6 @@ export function PendulumApplicationForm({
   };
 
   const activeCfg = STEPS[activeStep] || STEPS[0];
-  const activeChrome = STEPS[chromeStep] || STEPS[0];
   const progressPercent = ((activeStep + 1) / STEPS.length) * 100;
 
   return (
@@ -1208,7 +1273,7 @@ export function PendulumApplicationForm({
         {/* CLIPPED VISUAL BACKDROP + WATERMARK */}
         <div
           className="absolute inset-0 rounded-2xl sm:rounded-3xl overflow-hidden pointer-events-none z-0"
-          style={{ background: activeCfg.bgStyle }}
+          style={{ background: activeCfg.bgStyle, contain: "paint layout" }}
         >
           <div
             className="select-none absolute right-6 bottom-12 font-display font-extrabold leading-none tracking-tighter opacity-[0.045] text-white"
@@ -1230,66 +1295,75 @@ export function PendulumApplicationForm({
         {/* LAYER B: INCOMING STEP REVEALED DIAGONALLY ALONG THE SWINGING PENDULUM RAY ACROSS EVERYTHING */}
         {incomingStep !== null && (
           <div className="absolute inset-0 rounded-2xl sm:rounded-3xl overflow-hidden z-20 pointer-events-none select-none">
-            <div ref={revealLayerRef} style={INITIAL_REVEAL_STYLE} className="w-full h-full">
+            <div
+              ref={revealLayerRef}
+              style={{
+                ...INITIAL_REVEAL_STYLE,
+                willChange: "clip-path",
+                transform: "translateZ(0)",
+                contain: "layout paint style",
+              }}
+              className="w-full h-full"
+            >
               {renderSlide(incomingStep, false, true)}
             </div>
           </div>
         )}
 
-        {/* LAYER C: FULL-WIDTH PROGRESS HAIRLINE + PENDULUM STRING + WIPE RAY SVG */}
+        {/* LAYER C: FULL-WIDTH PROGRESS HAIRLINE + GPU-COMPOSITED WIPE RAY */}
         <div
           className="absolute inset-0 rounded-2xl sm:rounded-3xl overflow-hidden pointer-events-none"
           style={{ zIndex: 25 }}
         >
           <div className="absolute top-0 inset-x-0 h-[2px] bg-white/5">
             <div
-              className="h-full transition-all duration-500 ease-out"
+              ref={progressBarRef}
+              className="h-full transition-[width,background-color] duration-300 ease-out"
               style={{
                 width: `${progressPercent}%`,
-                backgroundColor: activeChrome.accentText,
+                backgroundColor: activeCfg.accentText,
               }}
             />
           </div>
-          <svg className="w-full h-full">
-            <line
-              ref={wipeRayLineRef}
-              x1="50%"
-              y1="0"
-              x2="50%"
-              y2="100%"
-              stroke={activeChrome.lineColor}
-              strokeWidth="1.5"
-              style={{ opacity: 0 }}
-            />
-            <line
-              ref={pendulumLineRef}
-              x1="50%"
-              y1="0"
-              x2="75%"
-              y2="40%"
-              stroke={activeChrome.lineColor}
-              strokeWidth="1.75"
-              strokeLinecap="round"
-            />
-          </svg>
+          <div
+            ref={wipeRayRef}
+            className="absolute top-0 left-1/2 w-[1.5px] -ml-[0.75px] origin-top will-change-transform opacity-0"
+            style={{
+              backgroundColor: activeCfg.lineColor,
+            }}
+          />
         </div>
 
-        {/* LAYER D: INTERACTIVE SWINGING PENDULUM BOB (DRAGGABLE!) */}
+        {/* LAYER D: SINGLE GPU-COMPOSITED PENDULUM ARM (ROD + DRAGGABLE BOB, ZERO SVG REPAINT) */}
         <div
-          ref={pendulumBobRef}
-          onPointerDown={handleBobPointerDown}
-          onPointerMove={handleBobPointerMove}
-          onPointerUp={handleBobPointerUp}
-          onPointerCancel={handleBobPointerUp}
-          title="Drag left or right to swing between form fields!"
-          className="absolute top-0 left-0 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-zinc-950 border border-white/20 flex items-center justify-center shadow-[0_14px_30px_rgba(0,0,0,0.8)] cursor-grab active:cursor-grabbing select-none touch-none will-change-transform hover:border-white/40 transition-colors"
+          ref={pendulumArmRef}
+          className="absolute top-0 left-1/2 w-0 h-0 will-change-transform pointer-events-none"
+          style={{ zIndex: 30 }}
         >
-          <span
-            className="font-display font-bold text-xs sm:text-sm tracking-tight select-none"
-            style={{ color: activeChrome.dotColor }}
+          <div
+            ref={pendulumRodRef}
+            className="absolute top-0 left-[-1px] w-[2px] rounded-full"
+            style={{
+              backgroundColor: activeCfg.lineColor,
+            }}
+          />
+          <div
+            ref={pendulumBobRef}
+            onPointerDown={handleBobPointerDown}
+            onPointerMove={handleBobPointerMove}
+            onPointerUp={handleBobPointerUp}
+            onPointerCancel={handleBobPointerUp}
+            title="Drag left or right to swing between form fields!"
+            className="pointer-events-auto absolute left-0 -translate-x-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-zinc-950 border border-white/20 flex items-center justify-center shadow-[0_10px_24px_rgba(0,0,0,0.75)] cursor-grab active:cursor-grabbing select-none touch-none hover:border-white/40 transition-colors"
           >
-            {activeChrome.num}
-          </span>
+            <span
+              ref={pendulumBobLabelRef}
+              className="font-display font-bold text-xs sm:text-sm tracking-tight select-none"
+              style={{ color: activeCfg.dotColor }}
+            >
+              {activeCfg.num}
+            </span>
+          </div>
         </div>
       </div>
     </form>

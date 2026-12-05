@@ -17,8 +17,6 @@ interface Point {
 }
 
 interface Shard {
-  cx: number;
-  cy: number;
   x: number;
   y: number;
   pts: Point[];
@@ -31,6 +29,7 @@ interface Shard {
   gravity: number;
   delayMs: number;
   alpha: number;
+  fillStyle: string;
 }
 
 interface CrackSegment {
@@ -166,11 +165,14 @@ function buildFractureMesh(
     const normDist = Math.min(1, dist / (maxR * 0.85));
     const ang = Math.atan2(cy - iy, cx - ix);
 
+    // Precomputed dark obsidian glass shade (eliminates expensive per-shard clip + full-screen drawImage)
+    const centerDist = Math.hypot(cx - W * 0.5, cy - H * 0.48) / Math.max(W, H);
+    const baseLum = Math.max(2, Math.min(18, Math.round(14 - centerDist * 14 + Math.random() * 5)));
+    const fillStyle = `rgb(${baseLum}, ${baseLum + 1}, ${baseLum + 4})`;
+
     // Slow-motion cinematic shatter physics
     const speed = (80 + (1 - normDist) * 205) * (0.8 + Math.random() * 0.45);
     return {
-      cx,
-      cy,
       x: cx,
       y: cy,
       pts: poly.map((p) => ({ x: p.x - cx, y: p.y - cy })),
@@ -183,6 +185,7 @@ function buildFractureMesh(
       gravity: 500 + Math.random() * 220,
       delayMs: normDist * 260 + Math.random() * 55,
       alpha: 1,
+      fillStyle,
     };
   };
 
@@ -212,11 +215,11 @@ export function GlassShatterOverlay({
 }: GlassShatterOverlayProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hoverGlowRef = useRef<HTMLDivElement>(null);
   const animRef = useRef<number | null>(null);
   const stateRef = useRef<GlassState>(glassState);
 
   const [isShaking, setIsShaking] = useState(false);
-  const [hoverPos, setHoverPos] = useState<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     stateRef.current = glassState;
@@ -225,10 +228,25 @@ export function GlassShatterOverlay({
         cancelAnimationFrame(animRef.current);
         animRef.current = null;
       }
-      setHoverPos(null);
+      if (hoverGlowRef.current) {
+        hoverGlowRef.current.style.opacity = "0";
+      }
       setIsShaking(false);
     }
   }, [glassState]);
+
+  const handleBackdropMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const el = hoverGlowRef.current;
+    if (!el) return;
+    el.style.transform = `translate3d(${(e.clientX - 280).toFixed(0)}px, ${(e.clientY - 280).toFixed(0)}px, 0)`;
+    el.style.opacity = "1";
+  }, []);
+
+  const handleBackdropMouseLeave = useCallback(() => {
+    if (hoverGlowRef.current) {
+      hoverGlowRef.current.style.opacity = "0";
+    }
+  }, []);
 
   const startShatter = useCallback(
     (ix: number, iy: number) => {
@@ -237,20 +255,23 @@ export function GlassShatterOverlay({
       const canvas = canvasRef.current;
       if (!container || !canvas) return;
 
-      setHoverPos(null);
+      if (hoverGlowRef.current) {
+        hoverGlowRef.current.style.opacity = "0";
+      }
       stateRef.current = "cracking";
       onStateChange("cracking");
 
       const W = Math.max(320, window.innerWidth);
       const H = Math.max(480, window.innerHeight);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Cap DPR at 1.5 during shatter for crisp 60fps mobile & Retina performance
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       canvas.style.width = `${W}px`;
       canvas.style.height = `${H}px`;
 
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext("2d", { alpha: true });
       if (!ctx) {
         stateRef.current = "broken";
         onStateChange("broken");
@@ -303,33 +324,39 @@ export function GlassShatterOverlay({
           ctx.fillRect(0, 0, W, H);
 
           ctx.lineCap = "round";
+          // Batched shadow cracks pass (1 stroke call instead of ~150)
+          ctx.beginPath();
           for (const seg of crackLines) {
             if (easedP <= seg.startFrac) continue;
             const segP = Math.min(
               1,
               (easedP - seg.startFrac) / Math.max(0.06, seg.endFrac - seg.startFrac),
             );
-            const ex = seg.x1 + (seg.x2 - seg.x1) * segP;
-            const ey = seg.y1 + (seg.y2 - seg.y1) * segP;
-
-            ctx.beginPath();
             ctx.moveTo(seg.x1 + 1, seg.y1 + 1);
-            ctx.lineTo(ex + 1, ey + 1);
-            ctx.strokeStyle = "rgba(0, 0, 0, 0.75)";
-            ctx.lineWidth = seg.width + 0.9;
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.moveTo(seg.x1, seg.y1);
-            ctx.lineTo(ex, ey);
-            ctx.strokeStyle = "rgba(245, 250, 255, 0.96)";
-            ctx.lineWidth = seg.width;
-            ctx.stroke();
+            ctx.lineTo(seg.x1 + (seg.x2 - seg.x1) * segP + 1, seg.y1 + (seg.y2 - seg.y1) * segP + 1);
           }
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.72)";
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+
+          // Batched white luminous cracks pass
+          ctx.beginPath();
+          for (const seg of crackLines) {
+            if (easedP <= seg.startFrac) continue;
+            const segP = Math.min(
+              1,
+              (easedP - seg.startFrac) / Math.max(0.06, seg.endFrac - seg.startFrac),
+            );
+            ctx.moveTo(seg.x1, seg.y1);
+            ctx.lineTo(seg.x1 + (seg.x2 - seg.x1) * segP, seg.y1 + (seg.y2 - seg.y1) * segP);
+          }
+          ctx.strokeStyle = "rgba(245, 250, 255, 0.95)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
 
           animRef.current = requestAnimationFrame(frame);
         } else {
-          // Stage 2: Slow-motion 3D glass shards cascading away, revealing full site underneath!
+          // Stage 2: Fast 60fps 3D glass shards cascading away (zero per-shard clip/drawImage!)
           if (!shatterStarted) {
             shatterStarted = true;
             stateRef.current = "shattering";
@@ -338,8 +365,11 @@ export function GlassShatterOverlay({
 
           const shatterElapsed = elapsed - crackPhaseMs;
           let anyVisible = false;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+          ctx.lineWidth = 1.15;
 
-          for (const s of shards) {
+          for (let idx = 0; idx < shards.length; idx++) {
+            const s = shards[idx];
             if (shatterElapsed > s.delayMs) {
               s.vy += s.gravity * dt;
               s.x += s.vx * dt;
@@ -357,12 +387,20 @@ export function GlassShatterOverlay({
             if (s.alpha <= 0.01 || s.y > H + 280) continue;
             anyVisible = true;
 
-            ctx.save();
-            ctx.globalAlpha = s.alpha;
-            ctx.translate(s.x, s.y);
-            ctx.rotate(s.rot);
             const scaleY = 0.26 + 0.74 * Math.abs(Math.cos(s.tilt));
-            ctx.scale(1, scaleY);
+            const cosR = Math.cos(s.rot);
+            const sinR = Math.sin(s.rot);
+
+            // Direct affine matrix transform (avoids save/restore stack overhead per shard)
+            ctx.setTransform(
+              dpr * cosR,
+              dpr * sinR,
+              -dpr * sinR * scaleY,
+              dpr * cosR * scaleY,
+              dpr * s.x,
+              dpr * s.y,
+            );
+            ctx.globalAlpha = s.alpha;
 
             ctx.beginPath();
             ctx.moveTo(s.pts[0].x, s.pts[0].y);
@@ -371,21 +409,19 @@ export function GlassShatterOverlay({
             }
             ctx.closePath();
 
-            ctx.save();
-            ctx.clip();
-            ctx.drawImage(snapshot, -s.cx, -s.cy, W, H);
+            ctx.fillStyle = s.fillStyle;
+            ctx.fill();
+
             const glint = Math.pow(Math.max(0, Math.sin(s.tilt * 1.45)), 4) * 0.42;
-            if (glint > 0.02) {
-              ctx.fillStyle = `rgba(255, 255, 255, ${glint})`;
+            if (glint > 0.03) {
+              ctx.fillStyle = `rgba(255, 255, 255, ${glint.toFixed(2)})`;
               ctx.fill();
             }
-            ctx.restore();
 
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
-            ctx.lineWidth = 1.2;
             ctx.stroke();
-            ctx.restore();
           }
+
+          ctx.globalAlpha = 1;
 
           if (anyVisible && shatterElapsed < shatterDurationMs) {
             animRef.current = requestAnimationFrame(frame);
@@ -423,26 +459,27 @@ export function GlassShatterOverlay({
       {glassState === "intact" && (
         <div
           onClick={(e) => startShatter(e.clientX, e.clientY)}
-          onMouseMove={(e) => setHoverPos({ x: e.clientX, y: e.clientY })}
-          onMouseLeave={() => setHoverPos(null)}
+          onMouseMove={handleBackdropMouseMove}
+          onMouseLeave={handleBackdropMouseLeave}
           className="absolute inset-0 z-0 select-none cursor-pointer touch-manipulation overflow-hidden"
           style={{
             background: "linear-gradient(135deg, #000000 0%, #050507 50%, #000000 100%)",
           }}
         >
-          {/* Subtle hover spotlight (purely visual — never breaks on hover) */}
-          {hoverPos && (
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background: `radial-gradient(280px circle at ${hoverPos.x}px ${hoverPos.y}px, rgba(255,255,255,0.065), transparent 72%)`,
-              }}
-            />
-          )}
+          {/* GPU-composited hover spotlight (zero React re-renders on mousemove) */}
+          <div
+            ref={hoverGlowRef}
+            className="absolute top-0 left-0 w-[560px] h-[560px] pointer-events-none will-change-transform transition-opacity duration-200"
+            style={{
+              opacity: 0,
+              background:
+                "radial-gradient(280px circle at center, rgba(255,255,255,0.065), transparent 72%)",
+            }}
+          />
 
           {/* Soft diagonal glass reflection sweep */}
           <div
-            className="animate-glare-sweep absolute inset-y-0 left-0 w-1/3 pointer-events-none"
+            className="animate-glare-sweep absolute inset-y-0 left-0 w-1/3 pointer-events-none will-change-transform"
             style={{
               background:
                 "linear-gradient(90deg, transparent, rgba(255,255,255,0.055), transparent)",
