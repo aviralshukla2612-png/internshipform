@@ -297,26 +297,40 @@ export function InternshipPortalClient({
 
   return (
     <div
-      className={`bg-black text-white flex flex-col font-sans selection:bg-blue-600 selection:text-white ${
-        isSiteRevealed
+      className={`bg-black text-white flex flex-col font-sans selection:bg-blue-600 selection:text-white ${isSiteRevealed
           ? "min-h-[100svh] lg:h-[100svh] lg:overflow-hidden"
           : "h-[100svh] overflow-hidden"
-      }`}
+        }`}
     >
       {/* FULL-SCREEN PURE-BLACK BREAK-GLASS GATE */}
       <GlassShatterOverlay glassState={heroGlassState} onStateChange={setHeroGlassState} />
 
       {isSiteRevealed && (
         <div className="flex flex-col flex-1 min-h-0 lg:h-full">
-          {/* MINIMAL SLIM TOP BAR (ENLARGED LOGO ONLY — NO WORDING) */}
+          {/* TOP HEADER WITH STACKED EMPEROR SMART SOLUTIONS BRAND LOCKUP */}
           <header className="border-b border-zinc-900 bg-black/95 backdrop-blur-md shrink-0 z-40">
-            <div className="max-w-7xl mx-auto px-3 sm:px-6 h-12 flex items-center justify-between gap-3">
-              <div className="flex items-center shrink-0">
-                <img
-                  src="/logo.webp"
-                  alt="Emperor Smart Solutions"
-                  className="h-8 sm:h-9 w-auto object-contain shrink-0 select-none"
-                />
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 h-[66px] sm:h-[76px] flex items-center justify-between gap-3">
+              <div className="group inline-flex flex-col items-center justify-center shrink-0 select-none">
+                <div className="relative inline-flex items-center justify-center logo-glow-pulse">
+                  <img
+                    src="/logo.webp"
+                    alt="Emperor Smart Solutions"
+                    className="h-8 sm:h-10 w-auto object-contain shrink-0"
+                  />
+                  <span aria-hidden="true" className="logo-chrome-shine" />
+                </div>
+                <span
+                  className="mt-[3px] text-[9.5px] sm:text-[11px] font-bold uppercase leading-none tracking-[0.22em] sm:tracking-[0.24em] mr-[-0.22em] sm:mr-[-0.24em] logo-text-shine"
+                  style={{ fontFamily: "var(--font-brand)" }}
+                >
+                  EMPEROR
+                </span>
+                <span
+                  className="mt-[2px] text-[5px] sm:text-[6px] font-medium uppercase leading-none tracking-[0.15em] sm:tracking-[0.16em] mr-[-0.15em] sm:mr-[-0.16em] logo-text-shine-sub"
+                  style={{ fontFamily: "var(--font-brand)" }}
+                >
+                  SMART SOLUTIONS
+                </span>
               </div>
 
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -342,7 +356,7 @@ export function InternshipPortalClient({
           </header>
 
           {/* MAIN CONTENT: UNIFIED FULL-WIDTH PENDULUM CANVAS COVERING BOTH LEFT LIST & APPLICATION FORM */}
-          <main className="flex-1 min-h-0 flex flex-col justify-center px-3 sm:px-6 py-3 sm:py-4 max-w-7xl mx-auto w-full">
+          <main className="flex-1 min-h-0 flex flex-col justify-center px-3 sm:px-6 py-2.5 sm:py-3 max-w-7xl mx-auto w-full">
             <section
               id="apply-form-panel"
               className="flex-1 lg:min-h-0 lg:max-h-[660px] w-full rounded-2xl sm:rounded-3xl bg-black border border-zinc-800/90 shadow-[0_0_90px_rgba(37,99,235,0.09)] flex flex-col justify-center relative z-20"
