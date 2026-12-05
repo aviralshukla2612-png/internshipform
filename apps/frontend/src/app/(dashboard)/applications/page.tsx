@@ -612,6 +612,16 @@ function ApplicationsContent() {
                       <td className="p-3">
                         <div className="font-medium text-slate-800 leading-snug">{app.jobPosition?.title || "N/A"}</div>
                         <div className="text-[10px] text-slate-500">{app.jobPosition?.department}</div>
+                        {(app.utmSource || app.utmCampaign || app.fbclid) && (
+                          <div className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-bold">
+                            <span>{app.utmSource || (app.fbclid ? "Meta Ad" : "Campaign")}</span>
+                            {app.utmCampaign && (
+                              <span className="font-mono font-normal text-indigo-600 truncate max-w-[120px]">
+                                / {app.utmCampaign}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </td>
 
                       <td className="p-3 text-slate-600 font-medium whitespace-nowrap">

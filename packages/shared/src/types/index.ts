@@ -103,6 +103,21 @@ export interface CandidateApplicationSubmissionDto {
   recruitmentProcessingConsent: boolean;
   privacyPolicyAcknowledged: boolean;
   whatsappConsent: boolean; // Captured separately
+
+  // Section G: Optional Meta Ads & UTM Attribution
+  metaTracking?: {
+    eventId?: string;
+    fbp?: string;
+    fbc?: string;
+    fbclid?: string;
+    utmSource?: string;
+    utmMedium?: string;
+    utmCampaign?: string;
+    utmContent?: string;
+    utmTerm?: string;
+    landingUrl?: string;
+    sourceUrl?: string;
+  };
 }
 
 export interface ApplicationTrackingResponseDto {

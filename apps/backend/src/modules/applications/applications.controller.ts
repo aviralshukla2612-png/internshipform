@@ -31,9 +31,16 @@ export class ApplicationsController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Submit new multi-step candidate application' })
   async submit(@Body() dto: any, @Req() req: Request) {
+    const forwarded = req.headers['x-forwarded-for'];
+    const ip =
+      (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() ||
+      req.ip ||
+      req.socket.remoteAddress;
     const meta = {
-      ip: req.ip || req.socket.remoteAddress,
+      ip,
       ua: req.headers['user-agent'],
+      fbpCookie: req.cookies?._fbp,
+      fbcCookie: req.cookies?._fbc,
     };
     return this.applicationsService.submitApplication(dto, meta);
   }

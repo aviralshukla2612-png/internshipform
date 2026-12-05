@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { MetaCapiService } from '../marketing/meta-capi.service';
 import {
   CandidateApplicationSubmissionDto,
   ApplicationStatus,
@@ -22,7 +23,8 @@ export class ApplicationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
-  ) {}
+    private readonly metaCapiService: MetaCapiService,
+  ) { }
 
   private generateApplicationCode(): string {
     const today = new Date();
@@ -33,7 +35,10 @@ export class ApplicationsService {
     return `APP-${yyyy}${mm}${dd}-${rand}`;
   }
 
-  async submitApplication(dto: CandidateApplicationSubmissionDto, meta: { ip?: string; ua?: string }) {
+  async submitApplication(
+    dto: CandidateApplicationSubmissionDto,
+    meta: { ip?: string; ua?: string; fbpCookie?: string; fbcCookie?: string },
+  ) {
     // 1. Mandatory Gender Check
     if (!dto.gender || !Object.values(Gender).includes(dto.gender)) {
       throw new BadRequestException('Gender is compulsory and must be one of the specified choices.');
@@ -314,7 +319,10 @@ export class ApplicationsService {
         },
       });
 
-      // Create JobApplication
+      // Create JobApplication (including Meta Ads & UTM attribution telemetry)
+      const tracking = dto.metaTracking || {};
+      const resolvedFbp = tracking.fbp || meta.fbpCookie || null;
+      const resolvedFbc = tracking.fbc || meta.fbcCookie || null;
       const application = await tx.jobApplication.create({
         data: {
           applicationCode,
@@ -329,6 +337,17 @@ export class ApplicationsService {
           availabilityDate: dto.availabilityToJoinDate ? new Date(dto.availabilityToJoinDate) : null,
           additionalInformation: dto.additionalInformation,
           resumeDocId: dto.resumeDocId,
+          utmSource: tracking.utmSource?.trim() || null,
+          utmMedium: tracking.utmMedium?.trim() || null,
+          utmCampaign: tracking.utmCampaign?.trim() || null,
+          utmContent: tracking.utmContent?.trim() || null,
+          utmTerm: tracking.utmTerm?.trim() || null,
+          fbclid: tracking.fbclid?.trim() || null,
+          fbp: resolvedFbp,
+          fbc: resolvedFbc,
+          landingUrl: tracking.landingUrl?.trim() || tracking.sourceUrl?.trim() || null,
+          clientIp: meta.ip || null,
+          clientUserAgent: meta.ua || null,
         },
       });
 
@@ -347,8 +366,20 @@ export class ApplicationsService {
         applicationCode: application.applicationCode,
         candidateName: candidate.fullName,
         jobTitle: job.title,
+        applicationRecord: application,
+        candidateRecord: candidate,
       };
     });
+
+    // Fire Meta CAPI Lead event non-blocking (deduplicated with browser Pixel via eventId)
+    void this.metaCapiService
+      .fireApplicationLead(result.applicationRecord, result.candidateRecord, {
+        eventId: dto.metaTracking?.eventId,
+        sourceUrl: dto.metaTracking?.sourceUrl || dto.metaTracking?.landingUrl,
+      })
+      .catch((err) => {
+        this.logger.warn(`Non-blocking Meta CAPI Lead dispatch error: ${err?.message || err}`);
+      });
 
     await this.auditService.log({
       action: 'APPLICATION_SUBMITTED',
@@ -363,7 +394,12 @@ export class ApplicationsService {
       },
     });
 
-    return result;
+    return {
+      applicationId: result.applicationId,
+      applicationCode: result.applicationCode,
+      candidateName: result.candidateName,
+      jobTitle: result.jobTitle,
+    };
   }
 
   async trackApplication(code: string, emailOrMobile: string) {
@@ -557,6 +593,9 @@ export class ApplicationsService {
         emailLogs: {
           orderBy: { sentAt: 'desc' },
         },
+        metaConversionEvents: {
+          orderBy: { createdAt: 'desc' },
+        },
       },
     });
 
@@ -606,6 +645,11 @@ export class ApplicationsService {
       entityId: id,
       beforeSnapshot: { status: previousStatus },
       afterSnapshot: { status: newStatus, reason },
+    });
+
+    // Auto-fire CRM CAPI feedback (QualifiedLead / Schedule / Purchase ₹30,000) non-blocking
+    void this.metaCapiService.fireCrmStatusEvent(id, newStatus).catch((err) => {
+      this.logger.warn(`Non-blocking Meta CAPI CRM dispatch error: ${err?.message || err}`);
     });
 
     return updated;

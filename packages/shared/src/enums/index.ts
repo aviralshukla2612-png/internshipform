@@ -141,3 +141,10 @@ export enum AddressType {
   CURRENT = 'CURRENT',
   PERMANENT = 'PERMANENT',
 }
+
+export enum MetaCapiDeliveryStatus {
+  PENDING = 'PENDING',
+  SENT = 'SENT',
+  FAILED = 'FAILED',
+  SKIPPED = 'SKIPPED',
+}

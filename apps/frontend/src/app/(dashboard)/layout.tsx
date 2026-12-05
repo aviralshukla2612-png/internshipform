@@ -24,6 +24,7 @@ import {
   Menu,
   X,
   ExternalLink,
+  Activity,
 } from "lucide-react";
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
@@ -75,6 +76,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     { label: "Interview Feedback", href: "/feedback", icon: UserCheck, show: hasPermission("feedback:read") || hasPermission("feedback:submit") },
     { label: "WhatsApp Messages", href: "/whatsapp-logs", icon: MessageSquare, show: hasPermission("whatsapp:logs:read") },
     { label: "Email Notifications", href: "/email-logs", icon: Mail, show: hasPermission("email:logs:read") },
+    { label: "Meta Ads & Signals", href: "/meta-signals", icon: Activity, show: hasPermission("marketing:logs:read") || hasPermission("settings:manage") },
     { label: "Reports & Analytics", href: "/reports", icon: BarChart3, show: hasPermission("applications:read") },
     { label: "Admin Users", href: "/users", icon: ShieldCheck, show: hasRole("SUPER_ADMIN") },
     { label: "Roles & Permissions", href: "/roles", icon: Sliders, show: hasRole("SUPER_ADMIN") },

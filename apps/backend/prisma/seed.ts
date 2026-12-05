@@ -54,6 +54,8 @@ async function main() {
     { action: 'whatsapp:send', module: 'whatsapp', description: 'Trigger WhatsApp notifications' },
     { action: 'whatsapp:logs:read', module: 'whatsapp', description: 'View WhatsApp delivery logs' },
     { action: 'email:logs:read', module: 'email', description: 'View transactional email logs' },
+    { action: 'marketing:logs:read', module: 'marketing', description: 'View Meta CAPI signal delivery logs and health metrics' },
+    { action: 'marketing:manage', module: 'marketing', description: 'Send Meta CAPI test signals and retry failed events' },
     // Administration & Security
     { action: 'users:manage', module: 'users', description: 'Create and manage admin and interviewer accounts' },
     { action: 'audit:read', module: 'audit', description: 'Inspect tamper-resistant compliance audit logs' },
@@ -95,6 +97,7 @@ async function main() {
     'interviews:read', 'interviews:schedule', 'interviews:cancel',
     'feedback:read',
     'whatsapp:send', 'whatsapp:logs:read', 'email:logs:read',
+    'marketing:logs:read', 'marketing:manage',
   ];
 
   for (const perm of allPerms.filter((p) => hrPermActions.includes(p.action))) {
@@ -212,11 +215,33 @@ async function main() {
   for (const s of defaultSettings) {
     await prisma.systemSetting.upsert({
       where: { key: s.key },
-      update: { value: s.value, description: s.description },
+      update: { description: s.description },
       create: s,
     });
   }
-  console.log('✓ System settings initialized.');
+
+  // 5b. Seed Marketing, Meta Ads CAPI & SEO Integration Settings (never overwrite saved values on redeploy)
+  const marketingSettings = [
+    { key: 'META_PIXEL_ID', value: process.env.META_PIXEL_ID || '', description: 'Meta Pixel / Dataset ID for Browser Pixel and Conversions API' },
+    { key: 'META_CAPI_ACCESS_TOKEN', value: process.env.META_CAPI_ACCESS_TOKEN || '', description: 'Meta Conversions API (CAPI) System User Access Token (stored securely, masked in UI)' },
+    { key: 'META_CAPI_TEST_EVENT_CODE', value: process.env.META_CAPI_TEST_EVENT_CODE || '', description: 'Optional Meta Events Manager Test Event Code (e.g. TEST12345). Clear before running live ad spend.' },
+    { key: 'META_CAPI_API_VERSION', value: process.env.META_CAPI_API_VERSION || 'v21.0', description: 'Meta Graph API version for Conversions API calls' },
+    { key: 'META_DOMAIN_VERIFICATION', value: process.env.META_DOMAIN_VERIFICATION || '', description: 'Meta Business Manager facebook-domain-verification meta tag content value' },
+    { key: 'META_SKIP_BREAK_GLASS_FOR_ADS', value: 'false', description: 'When true, visitors arriving from Meta Ads (?fbclid or utm_source=meta/fb/ig) bypass the Break-Glass intro directly to the application card' },
+    { key: 'META_PROGRAM_VALUE_INR', value: '30000', description: 'Program fee value in INR sent on CRM Purchase CAPI event when a candidate is marked SELECTED' },
+    { key: 'GA4_MEASUREMENT_ID', value: process.env.GA4_MEASUREMENT_ID || '', description: 'Optional Google Analytics 4 Measurement ID (e.g. G-XXXXXXXXXX)' },
+    { key: 'CLARITY_PROJECT_ID', value: process.env.CLARITY_PROJECT_ID || '', description: 'Optional Microsoft Clarity Project ID for heatmaps and session recordings' },
+    { key: 'GOOGLE_SITE_VERIFICATION', value: process.env.GOOGLE_SITE_VERIFICATION || '', description: 'Optional Google Search Console HTML verification meta tag content value' },
+  ];
+
+  for (const s of marketingSettings) {
+    await prisma.systemSetting.upsert({
+      where: { key: s.key },
+      update: { description: s.description },
+      create: s,
+    });
+  }
+  console.log('✓ System & Marketing settings initialized.');
 
   // 6. Seed Primary Internship Program Position
   await prisma.jobPosition.upsert({

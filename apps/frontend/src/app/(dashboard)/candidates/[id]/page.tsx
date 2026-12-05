@@ -32,6 +32,7 @@ import {
   RotateCcw,
   Save,
   MessageCircle,
+  Activity,
 } from "lucide-react";
 import {
   ApplicationStatus,
@@ -315,6 +316,19 @@ Emperor Smart Solutions`;
           <button
             onClick={() =>
               updateStatusMutation.mutate({
+                status: ApplicationStatus.SELECTED,
+                reason: "Marked Enrolled / Selected (triggers Meta CAPI Purchase ₹30,000)",
+              })
+            }
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-sm transition"
+            title="Marks candidate Selected and auto-fires Meta CAPI Purchase (₹30,000)"
+          >
+            <ShieldCheck className="w-4 h-4" /> Mark Enrolled (Selected)
+          </button>
+
+          <button
+            onClick={() =>
+              updateStatusMutation.mutate({
                 status: ApplicationStatus.REJECTED,
                 reason: "Rejected from candidate profile",
               })
@@ -402,6 +416,72 @@ Emperor Smart Solutions`;
               </div>
             </div>
           </div>
+
+          {/* Meta Ads Attribution & CAPI Signal History */}
+          {(app.utmSource ||
+            app.utmCampaign ||
+            app.fbclid ||
+            app.fbp ||
+            (app.metaConversionEvents && app.metaConversionEvents.length > 0)) && (
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
+              <h3 className="text-sm font-bold text-slate-900 border-b pb-2 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-indigo-600" /> Ad Attribution &amp; Meta Signals
+                </span>
+                <Link href="/meta-signals" className="text-[11px] font-bold text-blue-600 hover:underline">
+                  All Signals →
+                </Link>
+              </h3>
+
+              <div className="grid grid-cols-2 gap-2.5 text-xs">
+                <div>
+                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                    UTM Source / Medium
+                  </span>
+                  <span className="font-bold text-slate-800">
+                    {app.utmSource || (app.fbclid ? "Meta Ad (fbclid)" : "Direct / Organic")}
+                    {app.utmMedium ? ` / ${app.utmMedium}` : ""}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-semibold uppercase text-slate-400 block">
+                    Campaign / Creative
+                  </span>
+                  <span className="font-mono text-[11px] text-slate-700 break-all">
+                    {app.utmCampaign || "—"}
+                    {app.utmContent ? ` (${app.utmContent})` : ""}
+                  </span>
+                </div>
+              </div>
+
+              {app.metaConversionEvents?.length > 0 && (
+                <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                  <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                    CAPI Signals Fired for Candidate
+                  </span>
+                  {app.metaConversionEvents.map((ev: any) => (
+                    <div
+                      key={ev.id}
+                      className="flex items-center justify-between gap-2 text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100"
+                    >
+                      <span className="font-bold text-slate-800">{ev.eventName}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          ev.deliveryStatus === "SENT"
+                            ? "bg-emerald-100 text-emerald-700"
+                            : ev.deliveryStatus === "FAILED"
+                              ? "bg-rose-100 text-rose-700"
+                              : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {ev.deliveryStatus}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Education Details */}
           <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">

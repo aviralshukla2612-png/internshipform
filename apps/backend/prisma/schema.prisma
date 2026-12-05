@@ -133,6 +133,13 @@ enum UserStatus {
   LOCKED
 }
 
+enum MetaCapiDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
 // -------------------------------------------------------------
 // AUTHENTICATION & ACCESS CONTROL (RBAC)
 // -------------------------------------------------------------
@@ -434,6 +441,17 @@ model JobApplication {
   availabilityDate         DateTime?
   additionalInformation    String?                    @db.Text
   resumeDocId              String
+  utmSource                String?
+  utmMedium                String?
+  utmCampaign              String?
+  utmContent               String?
+  utmTerm                  String?
+  fbclid                   String?
+  fbp                      String?
+  fbc                      String?
+  landingUrl               String?                    @db.Text
+  clientIp                 String?
+  clientUserAgent          String?                    @db.Text
   createdAt                DateTime                   @default(now())
   updatedAt                DateTime                   @updatedAt
 
@@ -444,11 +462,13 @@ model JobApplication {
   notes                    CandidateNote[]
   whatsAppMessages         WhatsAppMessage[]
   emailLogs                EmailLog[]
+  metaConversionEvents     MetaConversionEventLog[]
 
   @@index([candidateId])
   @@index([jobPositionId])
   @@index([status])
   @@index([applicationCode])
+  @@index([utmSource, utmCampaign])
 }
 
 model ApplicationStatusHistory {
@@ -672,4 +692,41 @@ model SystemSetting {
   description String?
   updatedById String?
   updatedAt   DateTime @updatedAt
+}
+
+// -------------------------------------------------------------
+// META CONVERSIONS API (CAPI) SIGNAL LOGS & DELIVERY TELEMETRY
+// -------------------------------------------------------------
+
+model MetaConversionEventLog {
+  id                 String                 @id @default(uuid())
+  eventName          String                 // PageView, ViewContent, StartApplication, Lead, QualifiedLead, Schedule, Purchase, TestEvent
+  eventId            String                 // Shared deduplication ID across Pixel + CAPI
+  source             String                 // WEB_RELAY | APPLICATION_SUBMIT | CRM_STATUS | ADMIN_TEST
+  applicationId      String?
+  pixelId            String?
+  eventSourceUrl     String?                @db.Text
+  isTestEvent        Boolean                @default(false)
+  testEventCode      String?
+  matchedFieldsJson  String?                @db.Text // Boolean flags only (em, ph, fn, ln, db, ge, ct, fbp, fbc, ip, ua) — zero raw PII
+  customDataJson     String?                @db.Text // e.g. {"value":30000,"currency":"INR"}
+  requestPayloadJson String?                @db.Text // Hashed Meta CAPI payload for safe retries
+  deliveryStatus     MetaCapiDeliveryStatus @default(PENDING)
+  httpStatus         Int?
+  eventsReceived     Int?
+  fbTraceId          String?
+  responseJson       String?                @db.Text
+  errorMessage       String?                @db.Text
+  retryCount         Int                    @default(0)
+  firedAt            DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  application        JobApplication?        @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([eventName])
+  @@index([deliveryStatus])
+  @@index([createdAt])
+  @@index([applicationId])
+  @@index([eventId])
 }

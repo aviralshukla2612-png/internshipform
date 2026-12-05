@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { MetaCapiService } from '../marketing/meta-capi.service';
 import {
   InterviewRoundType,
   InterviewMode,
@@ -58,6 +59,7 @@ export class InterviewsService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
+    private readonly metaCapiService: MetaCapiService,
   ) {}
 
   async onModuleInit() {
@@ -228,6 +230,13 @@ export class InterviewsService implements OnModuleInit {
         remarks: params.remarks,
       },
     });
+
+    // Auto-fire Meta CAPI Schedule event non-blocking
+    void this.metaCapiService
+      .fireCrmStatusEvent(params.applicationId, ApplicationStatus.INTERVIEW_SCHEDULED)
+      .catch((err) => {
+        this.logger.warn(`Non-blocking Meta CAPI Schedule dispatch error: ${err?.message || err}`);
+      });
 
     return interview;
   }
