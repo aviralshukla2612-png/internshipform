@@ -1111,11 +1111,11 @@ export function PendulumApplicationForm({
   return (
     <form
       onSubmit={handleFinalSubmit}
-      className="relative w-full h-full min-h-[470px] sm:min-h-[500px] lg:min-h-0"
+      className="relative w-full h-full min-h-[520px] sm:min-h-[560px] lg:min-h-0"
     >
       <div
         ref={stageRef}
-        className="relative w-full h-full min-h-[470px] sm:min-h-[500px] lg:min-h-0"
+        className="relative w-full h-full min-h-[520px] sm:min-h-[560px] lg:min-h-0"
       >
         {/* CLIPPED VISUAL BACKDROP + WATERMARK + PROGRESS HAIRLINE (ALLOWS DATE PICKER POPOVER TO FLOAT CLEANLY OVER BOTTOM BAR) */}
         <div

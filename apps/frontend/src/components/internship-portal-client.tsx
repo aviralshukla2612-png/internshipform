@@ -5,7 +5,6 @@ import Link from "next/link";
 import { apiClient, uploadDocument } from "@/lib/api";
 import { GlassShatterOverlay, type GlassState } from "@/components/ui/glass-shatter-hero";
 import { PendulumApplicationForm } from "@/components/ui/pendulum-application-form";
-import { TechStackSpotlight } from "@/components/ui/tech-stack-spotlight";
 import {
   captureAttributionFromUrl,
   generateMetaEventId,
@@ -23,45 +22,7 @@ import {
   CheckCircle2,
   Search,
   RotateCcw,
-  Code2,
-  Award,
-  Briefcase,
-  Users,
-  MapPin,
 } from "lucide-react";
-
-const PROGRAM_HIGHLIGHTS = [
-  {
-    icon: Code2,
-    color: "text-blue-400 bg-blue-500/10 border-blue-500/20",
-    title: "Real-World Projects",
-    desc: "Live Web, Mobile & AI apps",
-  },
-  {
-    icon: Award,
-    color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
-    title: "Verified Certificate & LOR",
-    desc: "GTU, College & HR Valid",
-  },
-  {
-    icon: Briefcase,
-    color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
-    title: "Job Placement Help",
-    desc: "Resume, Mocks, Referrals & PPO",
-  },
-  {
-    icon: Users,
-    color: "text-purple-400 bg-purple-500/10 border-purple-500/20",
-    title: "In-Office Mentorship",
-    desc: "Daily Sprints & PR Reviews",
-  },
-  {
-    icon: MapPin,
-    color: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20",
-    title: "Cloud & Ahmedabad Office",
-    desc: "202, Shitiratna, Navrangpura",
-  },
-];
 
 interface InternshipPortalClientProps {
   skipBreakGlassForAds: boolean;
@@ -380,12 +341,11 @@ export function InternshipPortalClient({
             </div>
           </header>
 
-          {/* MAIN CONTENT: BIG FULL-WIDTH PENDULUM FORM ON TOP + CLEAN IMAGE-FREE PROGRAM DETAILS BELOW */}
-          <main className="flex-1 min-h-0 flex flex-col justify-center gap-2.5 sm:gap-3 px-3 sm:px-6 py-2.5 max-w-6xl mx-auto w-full">
-            {/* UPPER HERO: EXPANDED FULL-WIDTH PENDULUM APPLICATION FORM */}
+          {/* MAIN CONTENT: FULL-VIEWPORT EXPANDED PENDULUM APPLICATION FORM */}
+          <main className="flex-1 min-h-0 flex flex-col justify-center px-3 sm:px-6 py-3 sm:py-5 max-w-6xl mx-auto w-full">
             <section
               id="apply-form-panel"
-              className="flex-1 min-h-[470px] sm:min-h-[500px] lg:min-h-0 lg:max-h-[600px] w-full rounded-2xl sm:rounded-3xl bg-black border border-zinc-800/90 shadow-[0_0_90px_rgba(37,99,235,0.09)] flex flex-col justify-center relative z-20"
+              className="flex-1 min-h-[520px] sm:min-h-[560px] lg:min-h-0 lg:max-h-[700px] w-full rounded-2xl sm:rounded-3xl bg-black border border-zinc-800/90 shadow-[0_0_90px_rgba(37,99,235,0.09)] flex flex-col justify-center relative z-20"
             >
               {submissionSuccess ? (
                 <div className="p-6 sm:p-10 text-center space-y-5">
@@ -466,63 +426,6 @@ export function InternshipPortalClient({
                   onStepAdvance={handleStepAdvance}
                 />
               )}
-            </section>
-
-            {/* LOWER DETAILS PANEL: ALL PROGRAM DETAILS CLEANLY WITHOUT IMAGES */}
-            <section className="animate-card-rise relative z-10 shrink-0 rounded-2xl bg-zinc-950/95 border border-zinc-800/85 px-4 sm:px-5 py-3 sm:py-3.5 space-y-2.5">
-              {/* Top Row: Program Fee Summary + 3D Kinetic Tech Stack Spotlight */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-display text-lg sm:text-xl font-bold text-white tracking-tight">
-                      ₹{programValueInr.toLocaleString("en-IN")}
-                    </span>
-                    <span className="text-[11px] font-medium text-zinc-400">
-                      All-Inclusive (Post-Selection)
-                    </span>
-                  </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] font-semibold">
-                    Apply Free (₹0)
-                  </span>
-                  <span className="text-[11px] text-zinc-500 hidden sm:inline">
-                    Installments Available
-                  </span>
-                </div>
-
-                <div className="w-full lg:w-[360px] xl:w-[400px] shrink-0">
-                  <TechStackSpotlight />
-                </div>
-              </div>
-
-              {/* Bottom Row: 5 Image-Free Program Highlights */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-2.5 border-t border-zinc-800/75">
-                {PROGRAM_HIGHLIGHTS.map((item, idx) => {
-                  const Icon = item.icon;
-                  const isLast = idx === PROGRAM_HIGHLIGHTS.length - 1;
-                  return (
-                    <div
-                      key={item.title}
-                      className={`flex items-start gap-2 min-w-0 ${
-                        isLast ? "col-span-2 sm:col-span-1" : ""
-                      }`}
-                    >
-                      <div
-                        className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}
-                      >
-                        <Icon className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-[11px] font-semibold text-white leading-tight truncate">
-                          {item.title}
-                        </div>
-                        <div className="text-[10px] text-zinc-400 leading-snug truncate mt-0.5">
-                          {item.desc}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
             </section>
           </main>
 
