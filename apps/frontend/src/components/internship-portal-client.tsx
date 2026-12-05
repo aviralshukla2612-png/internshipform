@@ -19,41 +19,47 @@ import {
   GradingSystem,
   DocumentType,
 } from "@recruitment/shared";
-import { CheckCircle2, Search, RotateCcw } from "lucide-react";
+import {
+  CheckCircle2,
+  Search,
+  RotateCcw,
+  Code2,
+  Award,
+  Briefcase,
+  Users,
+  MapPin,
+} from "lucide-react";
 
-const MIDDLE_TILES = [
+const PROGRAM_HIGHLIGHTS = [
   {
-    image: "/scenes/scene-projects.jpg",
+    icon: Code2,
+    color: "text-blue-400 bg-blue-500/10 border-blue-500/20",
     title: "Real-World Projects",
-    sub: "Live Web, Mobile & AI Apps",
-    position: "object-[center_25%]",
+    desc: "Live Web, Mobile & AI apps",
   },
   {
-    image: "/scenes/scene-certificate.jpg",
+    icon: Award,
+    color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
     title: "Verified Certificate & LOR",
-    sub: "GTU, College & HR Valid",
-    position: "object-center",
-  },
-];
-
-const BOTTOM_TILES = [
-  {
-    image: "/scenes/scene-placement.jpg",
-    title: "Job Placement",
-    sub: "Mocks & PPO",
-    position: "object-[center_20%]",
+    desc: "GTU, College & HR Valid",
   },
   {
-    image: "/scenes/scene-mentorship.jpg",
-    title: "Mentorship",
-    sub: "Senior Devs",
-    position: "object-[center_20%]",
+    icon: Briefcase,
+    color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
+    title: "Job Placement Help",
+    desc: "Resume, Mocks, Referrals & PPO",
   },
   {
-    image: "/scenes/scene-office.jpg",
-    title: "Cloud & Office",
-    sub: "Ahmedabad",
-    position: "object-center",
+    icon: Users,
+    color: "text-purple-400 bg-purple-500/10 border-purple-500/20",
+    title: "In-Office Mentorship",
+    desc: "Daily Sprints & PR Reviews",
+  },
+  {
+    icon: MapPin,
+    color: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20",
+    title: "Cloud & Ahmedabad Office",
+    desc: "202, Shitiratna, Navrangpura",
   },
 ];
 
@@ -129,7 +135,6 @@ export function InternshipPortalClient({
   }, [isSiteRevealed, programValueInr]);
 
   const handleStepAdvance = (fromStep: number, toStep: number) => {
-    // Fire StartApplication once when candidate completes Step 1 (WhatsApp Number) -> Step 2 (Full Name)
     if (fromStep === 0 && toStep >= 1 && !startAppFiredRef.current) {
       startAppFiredRef.current = true;
       const cleanWa = whatsappNumber.replace(/\D/g, "").slice(0, 10);
@@ -249,7 +254,6 @@ export function InternshipPortalClient({
 
     setIsSubmitting(true);
 
-    // Shared event_id guarantees 1:1 Browser Pixel <-> Server CAPI deduplication on Meta
     const leadEventId = generateMetaEventId("lead");
     const attribution = getStoredAttribution();
 
@@ -308,7 +312,6 @@ export function InternshipPortalClient({
         body: JSON.stringify(payload),
       });
 
-      // Fire Browser Meta Pixel Lead with the exact same eventId (Server CAPI already fired from /applications/submit)
       trackMetaFunnelEvent("Lead", {
         eventId: leadEventId,
         skipServerRelay: true,
@@ -344,7 +347,7 @@ export function InternshipPortalClient({
 
       {isSiteRevealed && (
         <div className="flex flex-col flex-1 min-h-0 lg:h-full">
-          {/* MINIMAL SLIM TOP BAR */}
+          {/* MINIMAL SLIM TOP BAR (ENLARGED LOGO ONLY — NO WORDING) */}
           <header className="border-b border-zinc-900 bg-black/95 backdrop-blur-md shrink-0 z-40">
             <div className="max-w-6xl mx-auto px-3 sm:px-5 h-12 flex items-center justify-between gap-3">
               <div className="flex items-center shrink-0">
@@ -356,12 +359,6 @@ export function InternshipPortalClient({
               </div>
 
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <a
-                  href="#apply-form-panel"
-                  className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-extrabold transition active:scale-95"
-                >
-                  Apply Free ↓
-                </a>
                 {heroGlassState === "broken" && (
                   <button
                     type="button"
@@ -373,230 +370,166 @@ export function InternshipPortalClient({
                 )}
                 <Link
                   href="/track"
-                  className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 hover:text-white hover:border-blue-500 text-[11px] font-semibold transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 hover:text-white hover:border-blue-500 text-[11px] font-semibold transition"
                 >
                   <Search className="w-3 h-3 text-blue-400" />
-                  <span className="hidden xs:inline sm:inline">Track Status</span>
+                  <span className="hidden sm:inline">Track Status</span>
                   <span className="sm:hidden">Track</span>
                 </Link>
               </div>
             </div>
           </header>
 
-          {/* SINGLE MINIMAL ALL-IN-ONE CARD (FITS 100% IN 1 SCREEN ON DESKTOP) */}
-          <main className="flex-1 min-h-0 flex items-center justify-center px-3 sm:px-5 py-2">
-            <div className="w-full max-w-6xl lg:h-full lg:max-h-[600px] rounded-2xl sm:rounded-3xl bg-black border border-zinc-800/90 shadow-[0_0_80px_rgba(37,99,235,0.08)] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-              {/* LEFT SIDE: BIG ₹30,000 HERO CARD + KINETIC STACK SPOTLIGHT + 5 EDITORIAL SCENES */}
-              <div className="lg:col-span-5 p-3 sm:p-3.5 border-b lg:border-b-0 lg:border-r border-zinc-800/80 bg-black flex flex-col gap-2 min-h-0 lg:h-full">
-                {/* Clean Minimal Program Header */}
-                <div className="flex items-center justify-between gap-2 px-0.5 shrink-0">
-                  <div className="min-w-0">
-                    <h2 className="font-display text-sm sm:text-[15px] font-bold tracking-tight text-white truncate leading-tight">
-                      Full-Stack, Mobile &amp; AI Internship
+          {/* MAIN CONTENT: BIG FULL-WIDTH PENDULUM FORM ON TOP + CLEAN IMAGE-FREE PROGRAM DETAILS BELOW */}
+          <main className="flex-1 min-h-0 flex flex-col justify-center gap-2.5 sm:gap-3 px-3 sm:px-6 py-2.5 max-w-6xl mx-auto w-full">
+            {/* UPPER HERO: EXPANDED FULL-WIDTH PENDULUM APPLICATION FORM */}
+            <section
+              id="apply-form-panel"
+              className="flex-1 min-h-[470px] sm:min-h-[500px] lg:min-h-0 lg:max-h-[600px] w-full rounded-2xl sm:rounded-3xl bg-black border border-zinc-800/90 shadow-[0_0_90px_rgba(37,99,235,0.09)] flex flex-col justify-center relative z-20"
+            >
+              {submissionSuccess ? (
+                <div className="p-6 sm:p-10 text-center space-y-5">
+                  <div className="w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="w-8 h-8" />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-2xl font-bold text-white">
+                      Application Submitted!
                     </h2>
-                    <p className="text-[11px] text-zinc-400 font-normal truncate mt-0.5">
-                      Emperor Smart Solutions, Navrangpura, Ahmedabad
+                    <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+                      Registered successfully in the Emperor Smart Solutions portal.
                     </p>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] font-semibold shrink-0">
+
+                  <div className="p-5 rounded-2xl bg-zinc-950 border border-blue-500/30 max-w-sm mx-auto">
+                    <p className="text-[11px] uppercase tracking-widest text-blue-400 font-bold">
+                      Official Application ID
+                    </p>
+                    <p className="text-2xl sm:text-3xl font-mono font-bold text-white mt-1.5 select-all">
+                      {submissionSuccess.applicationCode}
+                    </p>
+                    <p className="text-[11px] text-zinc-400 mt-1.5">
+                      Save this code to track your interview &amp; status.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-sm mx-auto pt-2">
+                    <Link
+                      href="/track"
+                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition"
+                    >
+                      <Search className="w-3.5 h-3.5" /> Track Status
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setSubmissionSuccess(null)}
+                      className="w-full px-5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-200 text-xs font-bold transition"
+                    >
+                      Submit Another
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <PendulumApplicationForm
+                  whatsappNumber={whatsappNumber}
+                  setWhatsappNumber={setWhatsappNumber}
+                  fullName={fullName}
+                  setFullName={setFullName}
+                  email={email}
+                  setEmail={setEmail}
+                  dob={dob}
+                  setDob={setDob}
+                  gender={gender}
+                  setGender={setGender}
+                  degreeName={degreeName}
+                  setDegreeName={setDegreeName}
+                  institutionName={institutionName}
+                  setInstitutionName={setInstitutionName}
+                  passingYear={passingYear}
+                  setPassingYear={setPassingYear}
+                  resumeDocId={resumeDocId}
+                  resumeFileName={resumeFileName}
+                  isUploadingResume={isUploadingResume}
+                  onResumeUpload={handleResumeUpload}
+                  profilePhotoDocId={profilePhotoDocId}
+                  photoPreview={photoPreview}
+                  isUploadingPhoto={isUploadingPhoto}
+                  onPhotoUpload={handlePhotoUpload}
+                  accuracyConfirmed={accuracyConfirmed}
+                  setAccuracyConfirmed={setAccuracyConfirmed}
+                  whatsappConsent={whatsappConsent}
+                  setWhatsappConsent={setWhatsappConsent}
+                  isSubmitting={isSubmitting}
+                  errorMessage={errorMessage}
+                  setErrorMessage={setErrorMessage}
+                  onSubmitForm={() => handleSubmit()}
+                  onStepAdvance={handleStepAdvance}
+                />
+              )}
+            </section>
+
+            {/* LOWER DETAILS PANEL: ALL PROGRAM DETAILS CLEANLY WITHOUT IMAGES */}
+            <section className="animate-card-rise relative z-10 shrink-0 rounded-2xl bg-zinc-950/95 border border-zinc-800/85 px-4 sm:px-5 py-3 sm:py-3.5 space-y-2.5">
+              {/* Top Row: Program Fee Summary + 3D Kinetic Tech Stack Spotlight */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-display text-lg sm:text-xl font-bold text-white tracking-tight">
+                      ₹{programValueInr.toLocaleString("en-IN")}
+                    </span>
+                    <span className="text-[11px] font-medium text-zinc-400">
+                      All-Inclusive (Post-Selection)
+                    </span>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] font-semibold">
                     Apply Free (₹0)
+                  </span>
+                  <span className="text-[11px] text-zinc-500 hidden sm:inline">
+                    Installments Available
                   </span>
                 </div>
 
-                {/* ROW 1: BIG FEATURED ₹30,000 CARD WITH SUBTLE METALLIC LIGHT SWEEP */}
-                <div
-                  className="animate-card-rise group relative rounded-2xl overflow-hidden bg-zinc-950 border border-white/15 hover:border-emerald-400/45 h-44 sm:h-48 lg:h-[40%] lg:min-h-[168px] shrink-0 transition-colors duration-300"
-                  style={{ animationDelay: "60ms" }}
-                >
-                  <img
-                    src="/scenes/scene-fee.jpg"
-                    alt="₹30,000 All-Inclusive Program Fee — Apply Free (₹0)"
-                    className="w-full h-full object-cover object-[center_45%] transition-transform duration-700 ease-out select-none group-hover:scale-105"
-                  />
-                  <div
-                    className="animate-metallic-sheen absolute inset-y-0 left-0 w-1/3 pointer-events-none"
-                    style={{
-                      background:
-                        "linear-gradient(90deg, transparent, rgba(255,255,255,0.11), transparent)",
-                    }}
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent pt-10 pb-2.5 px-3.5 flex items-end justify-between gap-2 pointer-events-none">
-                    <div className="min-w-0">
-                      <div className="font-display text-sm sm:text-base font-bold tracking-tight text-white leading-tight drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
-                        ₹{programValueInr.toLocaleString("en-IN")} Program Fee
-                      </div>
-                      <div className="text-[11px] font-normal text-zinc-300 leading-tight mt-0.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-                        All-Inclusive, Installments Available
-                      </div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-md bg-black/75 border border-white/15 text-[10px] font-semibold text-zinc-200 shrink-0 backdrop-blur-sm">
-                      Post-Selection
-                    </span>
-                  </div>
-                </div>
-
-                {/* 3D KINETIC SPOTLIGHT TECH STACK RAIL */}
-                <div className="animate-card-rise shrink-0" style={{ animationDelay: "140ms" }}>
+                <div className="w-full lg:w-[360px] xl:w-[400px] shrink-0">
                   <TechStackSpotlight />
                 </div>
+              </div>
 
-                {/* LOWER BENTO: 5 OTHER EDITORIAL SCENE CARDS BELOW (2+2+1 WIDE ON MOBILE, 2+3 ON TABLET/DESKTOP) */}
-                <div className="flex-1 min-h-0 flex flex-col gap-2">
-                  {/* Row 2: 2 Medium Full-Bleed Scenes */}
-                  <div className="grid grid-cols-2 gap-2 flex-1 min-h-0">
-                    {MIDDLE_TILES.map((tile, idx) => (
+              {/* Bottom Row: 5 Image-Free Program Highlights */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-2.5 border-t border-zinc-800/75">
+                {PROGRAM_HIGHLIGHTS.map((item, idx) => {
+                  const Icon = item.icon;
+                  const isLast = idx === PROGRAM_HIGHLIGHTS.length - 1;
+                  return (
+                    <div
+                      key={item.title}
+                      className={`flex items-start gap-2 min-w-0 ${
+                        isLast ? "col-span-2 sm:col-span-1" : ""
+                      }`}
+                    >
                       <div
-                        key={tile.title}
-                        style={{ animationDelay: `${210 + idx * 70}ms` }}
-                        className="animate-card-rise group relative rounded-xl overflow-hidden bg-zinc-950 border border-white/10 hover:border-white/30 aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:h-full transition-colors duration-300"
+                        className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}
                       >
-                        <img
-                          src={tile.image}
-                          alt={`${tile.title} — ${tile.sub}`}
-                          className={`w-full h-full object-cover transition-transform duration-700 ease-out select-none group-hover:scale-105 ${tile.position}`}
-                        />
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent pt-8 pb-2 px-2.5 pointer-events-none">
-                          <div className="text-xs font-semibold tracking-[-0.01em] text-white leading-tight truncate drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
-                            {tile.title}
-                          </div>
-                          <div className="text-[10px] font-normal text-zinc-300/90 leading-tight truncate mt-0.5">
-                            {tile.sub}
-                          </div>
+                        <Icon className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-semibold text-white leading-tight truncate">
+                          {item.title}
+                        </div>
+                        <div className="text-[10px] text-zinc-400 leading-snug truncate mt-0.5">
+                          {item.desc}
                         </div>
                       </div>
-                    ))}
-                  </div>
-
-                  {/* Row 3: 2-Col + Full-Width Banner on Mobile (< sm) for Spacious Photos, 3-Col Bento on sm+/lg */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 flex-1 min-h-0">
-                    {BOTTOM_TILES.map((tile, idx) => {
-                      const isLastMobileWide = idx === BOTTOM_TILES.length - 1;
-                      return (
-                        <div
-                          key={tile.title}
-                          style={{ animationDelay: `${340 + idx * 70}ms` }}
-                          className={`animate-card-rise group relative rounded-xl overflow-hidden bg-zinc-950 border border-white/10 hover:border-white/30 lg:aspect-auto lg:h-full transition-colors duration-300 ${
-                            isLastMobileWide
-                              ? "col-span-2 sm:col-span-1 aspect-[21/9] sm:aspect-[4/3]"
-                              : "aspect-[4/3]"
-                          }`}
-                        >
-                          <img
-                            src={tile.image}
-                            alt={`${tile.title} — ${tile.sub}`}
-                            className={`w-full h-full object-cover transition-transform duration-700 ease-out select-none group-hover:scale-105 ${tile.position}`}
-                          />
-                          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent pt-7 pb-2 px-2.5 sm:px-2 pointer-events-none">
-                            <div className="text-[11px] font-semibold tracking-[-0.01em] text-white leading-tight truncate drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
-                              {tile.title}
-                            </div>
-                            <div className="text-[10px] font-normal text-zinc-300/90 leading-tight truncate">
-                              {isLastMobileWide ? (
-                                <>
-                                  <span className="sm:hidden">Navrangpura, Ahmedabad</span>
-                                  <span className="hidden sm:inline">{tile.sub}</span>
-                                </>
-                              ) : (
-                                tile.sub
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                    </div>
+                  );
+                })}
               </div>
-
-              {/* RIGHT SIDE: PENDULUM STEP-BY-STEP APPLICATION FORM */}
-              <div
-                id="apply-form-panel"
-                className="lg:col-span-7 bg-black flex flex-col justify-center min-h-0 lg:h-full scroll-mt-14"
-              >
-                {submissionSuccess ? (
-                  <div className="p-6 sm:p-8 py-10 text-center space-y-5">
-                    <div className="w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center mx-auto">
-                      <CheckCircle2 className="w-8 h-8" />
-                    </div>
-                    <div>
-                      <h2 className="text-2xl font-black text-white">Application Submitted!</h2>
-                      <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-                        Registered successfully in the Emperor Smart Solutions portal.
-                      </p>
-                    </div>
-
-                    <div className="p-5 rounded-2xl bg-zinc-950 border border-blue-500/30 max-w-sm mx-auto">
-                      <p className="text-[11px] uppercase tracking-widest text-blue-400 font-bold">
-                        Official Application ID
-                      </p>
-                      <p className="text-2xl sm:text-3xl font-mono font-black text-white mt-1.5 select-all">
-                        {submissionSuccess.applicationCode}
-                      </p>
-                      <p className="text-[11px] text-zinc-400 mt-1.5">
-                        Save this code to track your interview &amp; status.
-                      </p>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-sm mx-auto pt-2">
-                      <Link
-                        href="/track"
-                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition"
-                      >
-                        <Search className="w-3.5 h-3.5" /> Track Status
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => setSubmissionSuccess(null)}
-                        className="w-full px-5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-200 text-xs font-bold transition"
-                      >
-                        Submit Another
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <PendulumApplicationForm
-                    whatsappNumber={whatsappNumber}
-                    setWhatsappNumber={setWhatsappNumber}
-                    fullName={fullName}
-                    setFullName={setFullName}
-                    email={email}
-                    setEmail={setEmail}
-                    dob={dob}
-                    setDob={setDob}
-                    gender={gender}
-                    setGender={setGender}
-                    degreeName={degreeName}
-                    setDegreeName={setDegreeName}
-                    institutionName={institutionName}
-                    setInstitutionName={setInstitutionName}
-                    passingYear={passingYear}
-                    setPassingYear={setPassingYear}
-                    resumeDocId={resumeDocId}
-                    resumeFileName={resumeFileName}
-                    isUploadingResume={isUploadingResume}
-                    onResumeUpload={handleResumeUpload}
-                    profilePhotoDocId={profilePhotoDocId}
-                    photoPreview={photoPreview}
-                    isUploadingPhoto={isUploadingPhoto}
-                    onPhotoUpload={handlePhotoUpload}
-                    accuracyConfirmed={accuracyConfirmed}
-                    setAccuracyConfirmed={setAccuracyConfirmed}
-                    whatsappConsent={whatsappConsent}
-                    setWhatsappConsent={setWhatsappConsent}
-                    isSubmitting={isSubmitting}
-                    errorMessage={errorMessage}
-                    setErrorMessage={setErrorMessage}
-                    onSubmitForm={() => handleSubmit()}
-                    onStepAdvance={handleStepAdvance}
-                  />
-                )}
-              </div>
-            </div>
+            </section>
           </main>
 
           {/* ULTRA-MINIMAL 1-LINE FOOTER */}
           <footer className="border-t border-zinc-900 bg-black py-1.5 px-4 text-center text-[10px] text-zinc-500 shrink-0">
-            © {new Date().getFullYear()} Emperor Smart Solutions Pvt. Ltd. • Navrangpura, Ahmedabad
+            © {new Date().getFullYear()} Emperor Smart Solutions Pvt. Ltd. | 202, Shitiratna
+            Complex, Panchvati, Navrangpura, Ahmedabad - 380009
           </footer>
         </div>
       )}

@@ -122,8 +122,8 @@ const STEPS: StepConfig[] = [
   },
 ];
 
-const REST_ANGLE = 64; // degrees from vertical (places bob cleanly in upper left/right margin, clear of text & inputs)
-const EDGE_ANGLE = 98; // degrees to exit cleanly beyond top-left/top-right panel corners
+const REST_ANGLE = 71; // Clean wide upper flank placement, 100% clear of headlines & inputs
+const EDGE_ANGLE = 98;
 const INITIAL_REVEAL_STYLE: React.CSSProperties = {
   clipPath: "polygon(50% 0%, 50% 0%, 50% 0%)",
 };
@@ -211,7 +211,6 @@ export function PendulumApplicationForm({
 }: PendulumApplicationFormProps) {
   const [activeStep, setActiveStep] = useState(0);
   const [incomingStep, setIncomingStep] = useState<number | null>(null);
-  const [pillActiveStep, setPillActiveStep] = useState(0);
   const [chromeStep, setChromeStep] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
@@ -220,15 +219,13 @@ export function PendulumApplicationForm({
   const pendulumLineRef = useRef<SVGLineElement>(null);
   const wipeRayLineRef = useRef<SVGLineElement>(null);
   const pendulumBobRef = useRef<HTMLDivElement>(null);
-  const pillBarRef = useRef<HTMLDivElement>(null);
-  const pillBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const animFrameRef = useRef<number | null>(null);
   const idleFrameRef = useRef<number | null>(null);
   const idleStartRef = useRef<number>(0);
 
   const activeStepRef = useRef(0);
-  const restSideRef = useRef<1 | -1>(1); // +1 = resting right, -1 = resting left
+  const restSideRef = useRef<1 | -1>(1);
   const currentAngleRef = useRef<number>(REST_ANGLE);
   const isTransitioningRef = useRef(false);
 
@@ -238,7 +235,7 @@ export function PendulumApplicationForm({
   const dragTargetRef = useRef<number>(1);
   const pointerIdRef = useRef<number | null>(null);
 
-  // Focus refs for smooth keyboard flow after pendulum settles
+  // Focus refs
   const whatsappInputRef = useRef<HTMLInputElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
@@ -246,13 +243,13 @@ export function PendulumApplicationForm({
 
   const getGeometry = useCallback(() => {
     const rect = stageRef.current?.getBoundingClientRect();
-    const W = rect?.width || 620;
-    const H = rect?.height || 500;
-    const isNarrow = W < 480;
+    const W = rect?.width || 960;
+    const H = rect?.height || 440;
+    const isNarrow = W < 540;
     const px = W * 0.5;
-    // On narrow phones, anchor just below the top step pill bar so the bob never overlaps pills or step eyebrow text
-    const py = isNarrow ? 22 : -6;
-    const L = isNarrow ? Math.min(H * 0.26, W * 0.38) : Math.min(H * 0.36, W * 0.42);
+    const py = -6;
+    // Calibrated cleanly across both wide full-width desktop and narrow mobile screens
+    const L = isNarrow ? Math.min(H * 0.34, W * 0.38) : Math.min(H * 0.48, W * 0.40);
     return { W, H, px, py, L };
   }, []);
 
@@ -344,7 +341,6 @@ export function PendulumApplicationForm({
 
       isTransitioningRef.current = true;
       setIsTransitioning(true);
-      setPillActiveStep(targetIdx);
       setIncomingStep(targetIdx);
 
       const fromSide = restSideRef.current;
@@ -370,14 +366,12 @@ export function PendulumApplicationForm({
         const elapsed = now - t0;
 
         if (elapsed < windUpMs) {
-          // Stage 1: Smooth pendulum lift to top edge
           const p = easeInOutCubic(elapsed / windUpMs);
           const a = startRestAngle + (edgeStart - startRestAngle) * p;
           updatePendulumVisual(a, false);
           updateWipeClip(edgeStart, wipeDir);
           animFrameRef.current = requestAnimationFrame(frame);
         } else if (elapsed < windUpMs + sweepMs) {
-          // Stage 2: Full pendulum curtain-wipe diagonally across the form!
           const rawP = (elapsed - windUpMs) / sweepMs;
           const p = easeInOutCubic(rawP);
           const a = edgeStart + (edgeEnd - edgeStart) * p;
@@ -390,7 +384,6 @@ export function PendulumApplicationForm({
           }
           animFrameRef.current = requestAnimationFrame(frame);
         } else if (elapsed < windUpMs + sweepMs + settleMs) {
-          // Stage 3: Commit new active step & settle pendulum smoothly on opposite side
           if (!committed) {
             committed = true;
             activeStepRef.current = targetIdx;
@@ -407,7 +400,6 @@ export function PendulumApplicationForm({
           updatePendulumVisual(a, false);
           animFrameRef.current = requestAnimationFrame(frame);
         } else {
-          // Settled!
           isTransitioningRef.current = false;
           setIsTransitioning(false);
           idleStartRef.current = performance.now();
@@ -420,15 +412,6 @@ export function PendulumApplicationForm({
     },
     [focusStepInput, updatePendulumVisual, updateWipeClip],
   );
-
-  // Keep active step pill centered horizontally on narrow mobile screens without vertically scrolling the page
-  useEffect(() => {
-    const container = pillBarRef.current;
-    const btn = pillBtnRefs.current[pillActiveStep];
-    if (!container || !btn) return;
-    const targetLeft = btn.offsetLeft - container.clientWidth / 2 + btn.clientWidth / 2;
-    container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
-  }, [pillActiveStep]);
 
   // Subtle organic idle sway + resize sync
   useEffect(() => {
@@ -480,7 +463,7 @@ export function PendulumApplicationForm({
     const rect = stageRef.current?.getBoundingClientRect();
     if (!rect) return;
     const px = rect.left + rect.width * 0.5;
-    const py = rect.top + (rect.width < 480 ? 22 : -6);
+    const py = rect.top - 6;
     const dx = e.clientX - px;
     const dy = Math.max(20, e.clientY - py);
     let angle = (Math.atan2(dx, dy) * 180) / Math.PI;
@@ -494,7 +477,6 @@ export function PendulumApplicationForm({
         ? (EDGE_ANGLE - angle) / (EDGE_ANGLE * 2)
         : (angle + EDGE_ANGLE) / (EDGE_ANGLE * 2);
     setChromeStep(progress > 0.5 ? dragTargetRef.current : activeStepRef.current);
-    setPillActiveStep(progress > 0.5 ? dragTargetRef.current : activeStepRef.current);
   };
 
   const handleBobPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -543,11 +525,9 @@ export function PendulumApplicationForm({
             restSideRef.current = toSide;
             setActiveStep(targetIdx);
             setChromeStep(targetIdx);
-            setPillActiveStep(targetIdx);
             setErrorMessage(null);
           } else {
             setChromeStep(activeStepRef.current);
-            setPillActiveStep(activeStepRef.current);
           }
           setIncomingStep(null);
           if (revealLayerRef.current) {
@@ -568,26 +548,6 @@ export function PendulumApplicationForm({
     };
 
     animFrameRef.current = requestAnimationFrame(finishFrame);
-  };
-
-  // Per-step completion badges
-  const isStepCompleted = (idx: number): boolean => {
-    switch (idx) {
-      case 0:
-        return whatsappNumber.replace(/\D/g, "").length === 10;
-      case 1:
-        return fullName.trim().length >= 2;
-      case 2:
-        return email.trim().includes("@") && email.trim().includes(".");
-      case 3:
-        return Boolean(dob && gender);
-      case 4:
-        return Boolean(degreeName && institutionName.trim().length >= 2 && passingYear);
-      case 5:
-        return Boolean(resumeDocId && profilePhotoDocId && accuracyConfirmed);
-      default:
-        return false;
-    }
   };
 
   // Step validation before moving forward
@@ -644,7 +604,6 @@ export function PendulumApplicationForm({
     e.preventDefault();
     if (isTransitioningRef.current) return;
 
-    // Validate all steps in sequence — if an earlier step was skipped via top pills, swing straight to it!
     for (let i = 0; i < STEPS.length; i++) {
       const err = validateStep(i);
       if (err) {
@@ -667,76 +626,70 @@ export function PendulumApplicationForm({
     }
   };
 
-  // Renders any step slide cleanly (used for both active base layer and clipped incoming reveal layer)
-  const renderSlide = (stepIdx: number, isInteractive: boolean) => {
+  // Renders the slide content (used for both active interactive layer and incoming clipped reveal layer)
+  const renderSlide = (stepIdx: number, isInteractive: boolean, withBackground: boolean) => {
     const cfg = STEPS[stepIdx];
     const waDigits = whatsappNumber.replace(/\D/g, "").length;
 
     return (
       <div
-        className="w-full h-full flex flex-col justify-between px-4 sm:px-7 pt-16 sm:pt-12 pb-4 sm:pb-3.5"
-        style={{ background: cfg.bgStyle }}
+        className="w-full h-full flex flex-col justify-between px-5 sm:px-10 md:px-14 pt-12 sm:pt-14 pb-5 sm:pb-6"
+        style={withBackground ? { background: cfg.bgStyle } : undefined}
       >
         {/* Subtle giant watermark number */}
-        <div
-          className="pointer-events-none select-none absolute right-5 bottom-10 font-black leading-none tracking-tighter opacity-[0.045] text-white"
-          style={{ fontSize: "clamp(4.8rem, 10vw, 7.5rem)" }}
-        >
-          {cfg.num}
-        </div>
+        {withBackground && (
+          <div
+            className="pointer-events-none select-none absolute right-6 bottom-12 font-display font-extrabold leading-none tracking-tighter opacity-[0.045] text-white"
+            style={{ fontSize: "clamp(5.5rem, 12vw, 9.5rem)" }}
+          >
+            {cfg.num}
+          </div>
+        )}
 
-        {/* CENTER CONTENT AREA */}
-        <div
-          className={`relative z-10 flex-1 flex flex-col max-w-lg mx-auto w-full ${stepIdx === 3 ? "justify-start pt-1 pb-1" : "justify-center py-1"
-            }`}
-        >
+        {/* CENTER HEROIC CONTENT AREA */}
+        <div className="relative z-10 flex-1 flex flex-col justify-center max-w-2xl mx-auto w-full py-2">
           {/* Step Counter Eyebrow */}
-          <div className="mb-1">
+          <div className="mb-1.5">
             <span
-              className="text-[10px] font-black uppercase tracking-[0.22em]"
+              className="text-[11px] font-bold uppercase tracking-[0.22em]"
               style={{ color: cfg.accentText }}
             >
               Step {cfg.num} of 0{STEPS.length}
             </span>
           </div>
 
-          {/* Bold Modern Display Headline */}
+          {/* Bold Heroic Display Headline */}
           <h2
-            className="font-display font-extrabold uppercase tracking-tight leading-[0.96] text-white mb-1"
+            className="font-display font-extrabold uppercase tracking-tight leading-[0.95] text-white mb-2"
             style={{
-              fontSize: "clamp(1.5rem, 2.8vw, 2.2rem)",
+              fontSize: "clamp(1.75rem, 4.2vw, 3.1rem)",
               letterSpacing: "-0.025em",
             }}
           >
-            <span className="block">{cfg.headline1}</span>
-            <span className="block" style={{ color: cfg.accentText }}>
-              {cfg.headline2}
-            </span>
+            <span>{cfg.headline1} </span>
+            <span style={{ color: cfg.accentText }}>{cfg.headline2}</span>
           </h2>
 
-          <p
-            className={`text-[11px] sm:text-xs text-zinc-400 leading-snug max-w-md ${stepIdx === 3 || stepIdx === 5 ? "mb-2.5" : "mb-3.5"
-              }`}
-          >
+          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-xl mb-5">
             {cfg.subtitle}
           </p>
 
-          {/* Inline Error Alert (only on interactive layer) */}
+          {/* Inline Error Alert */}
           {isInteractive && errorMessage && (
-            <div className="mb-3 p-2.5 rounded-xl bg-red-950/70 border border-red-500/45 flex items-start gap-2 text-red-200 text-xs">
+            <div className="mb-4 p-3 rounded-xl bg-red-950/75 border border-red-500/45 flex items-start gap-2.5 text-red-200 text-xs">
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
               <span className="font-medium">{errorMessage}</span>
             </div>
           )}
 
-          {/* STEP-SPECIFIC FIELDS */}
+          {/* STEP 0: WHATSAPP NUMBER */}
           {stepIdx === 0 && (
-            <div className="space-y-2.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400">
+            <div className="space-y-2.5 max-w-xl">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
                 WhatsApp Number <span className="text-red-400">*</span>
               </label>
               <div className="relative flex items-center">
-                <span className="absolute left-4 text-sm font-extrabold text-zinc-400 select-none">
+                <span className="absolute left-4 text-sm font-bold text-zinc-400 select-none">
                   +91
                 </span>
                 <input
@@ -753,29 +706,36 @@ export function PendulumApplicationForm({
                     setWhatsappNumber(e.target.value.replace(/\D/g, "").slice(0, 10));
                   }}
                   onKeyDown={isInteractive ? handleEnterKey : undefined}
-                  className={`w-full pl-14 pr-20 py-3.5 bg-zinc-950/90 border-2 rounded-2xl text-base sm:text-lg font-bold tracking-wider text-white placeholder:text-zinc-600 placeholder:font-normal placeholder:tracking-normal focus:outline-none transition ${waDigits === 10
-                    ? "border-emerald-500 ring-2 ring-emerald-500/20"
-                    : "border-zinc-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                    }`}
+                  className={`w-full pl-14 pr-20 py-3.5 sm:py-4 bg-zinc-950/90 border-2 rounded-2xl text-base sm:text-lg font-bold tracking-wider text-white placeholder:text-zinc-600 placeholder:font-normal placeholder:tracking-normal focus:outline-none transition ${
+                    waDigits === 10
+                      ? "border-emerald-500 ring-2 ring-emerald-500/20"
+                      : "border-zinc-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                  }`}
                 />
                 <span
-                  className={`absolute right-3.5 text-xs font-bold px-2 py-0.5 rounded-md ${waDigits === 10
-                    ? "bg-emerald-500/15 text-emerald-400"
-                    : "bg-zinc-900 text-zinc-500"
-                    }`}
+                  className={`absolute right-3.5 text-xs font-bold px-2 py-0.5 rounded-md ${
+                    waDigits === 10
+                      ? "bg-emerald-500/15 text-emerald-400"
+                      : "bg-zinc-900 text-zinc-500"
+                  }`}
                 >
                   {waDigits}/10
                 </span>
               </div>
               <p className="text-[11px] text-zinc-500">
-                Press <kbd className="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 font-mono text-[10px]">Enter ↵</kbd> or drag the swinging badge to swing to Full Name
+                Press{" "}
+                <kbd className="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 font-mono text-[10px]">
+                  Enter ↵
+                </kbd>{" "}
+                or drag the swinging badge to continue
               </p>
             </div>
           )}
 
+          {/* STEP 1: FULL NAME */}
           {stepIdx === 1 && (
-            <div className="space-y-2.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400">
+            <div className="space-y-2.5 max-w-xl">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
                 Full Name <span className="text-red-400">*</span>
               </label>
               <input
@@ -790,17 +750,22 @@ export function PendulumApplicationForm({
                   setFullName(e.target.value);
                 }}
                 onKeyDown={isInteractive ? handleEnterKey : undefined}
-                className="w-full px-4 py-3.5 bg-zinc-950/90 border-2 border-zinc-800 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 rounded-2xl text-base sm:text-lg font-bold text-white placeholder:text-zinc-600 placeholder:font-normal focus:outline-none transition"
+                className="w-full px-4 py-3.5 sm:py-4 bg-zinc-950/90 border-2 border-zinc-800 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 rounded-2xl text-base sm:text-lg font-bold text-white placeholder:text-zinc-600 placeholder:font-normal focus:outline-none transition"
               />
               <p className="text-[11px] text-zinc-500">
-                Press <kbd className="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 font-mono text-[10px]">Enter ↵</kbd> to swing to Email Address
+                Press{" "}
+                <kbd className="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 font-mono text-[10px]">
+                  Enter ↵
+                </kbd>{" "}
+                to swing to Email Address
               </p>
             </div>
           )}
 
+          {/* STEP 2: EMAIL ADDRESS */}
           {stepIdx === 2 && (
-            <div className="space-y-2.5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400">
+            <div className="space-y-2.5 max-w-xl">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400">
                 Email Address <span className="text-red-400">*</span>
               </label>
               <input
@@ -815,18 +780,23 @@ export function PendulumApplicationForm({
                   setEmail(e.target.value);
                 }}
                 onKeyDown={isInteractive ? handleEnterKey : undefined}
-                className="w-full px-4 py-3.5 bg-zinc-950/90 border-2 border-zinc-800 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 rounded-2xl text-base sm:text-lg font-bold text-white placeholder:text-zinc-600 placeholder:font-normal focus:outline-none transition"
+                className="w-full px-4 py-3.5 sm:py-4 bg-zinc-950/90 border-2 border-zinc-800 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 rounded-2xl text-base sm:text-lg font-bold text-white placeholder:text-zinc-600 placeholder:font-normal focus:outline-none transition"
               />
               <p className="text-[11px] text-zinc-500">
-                Press <kbd className="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 font-mono text-[10px]">Enter ↵</kbd> to swing to Personal Details
+                Press{" "}
+                <kbd className="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 font-mono text-[10px]">
+                  Enter ↵
+                </kbd>{" "}
+                to swing to Personal Details
               </p>
             </div>
           )}
 
+          {/* STEP 3: DATE OF BIRTH & GENDER (SIDE BY SIDE ON WIDE STAGE) */}
           {stepIdx === 3 && (
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
                   Date of Birth <span className="text-red-400">*</span>
                 </label>
                 {isInteractive ? (
@@ -849,10 +819,10 @@ export function PendulumApplicationForm({
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
                   Gender <span className="text-red-400">*</span>
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2.5">
                   {[
                     { value: Gender.MALE, label: "Male" },
                     { value: Gender.FEMALE, label: "Female" },
@@ -868,10 +838,11 @@ export function PendulumApplicationForm({
                           setErrorMessage(null);
                           setGender(opt.value);
                         }}
-                        className={`py-3 px-4 rounded-xl border-2 text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${selected
-                          ? "border-purple-400 bg-purple-500/15 text-white shadow-[0_0_20px_rgba(168,85,247,0.22)]"
-                          : "border-zinc-800 bg-zinc-950/80 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
-                          }`}
+                        className={`py-2.5 px-4 rounded-xl border-2 text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer touch-manipulation ${
+                          selected
+                            ? "border-purple-400 bg-purple-500/15 text-white shadow-[0_0_20px_rgba(168,85,247,0.22)]"
+                            : "border-zinc-800 bg-zinc-950/80 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                        }`}
                       >
                         {selected && <Check className="w-4 h-4 text-purple-400" />}
                         <span>{opt.label}</span>
@@ -883,11 +854,12 @@ export function PendulumApplicationForm({
             </div>
           )}
 
+          {/* STEP 4: EDUCATION (CLEAN 1-ROW WIDE GRID ON DESKTOP) */}
           {stepIdx === 4 && (
-            <div className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                  Degree / Qualification <span className="text-red-400">*</span>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+              <div className="sm:col-span-4">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Degree <span className="text-red-400">*</span>
                 </label>
                 <select
                   tabIndex={isInteractive ? 0 : -1}
@@ -907,150 +879,153 @@ export function PendulumApplicationForm({
                 </select>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                <div className="sm:col-span-8">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                    College / University <span className="text-red-400">*</span>
-                  </label>
-                  <input
-                    ref={isInteractive ? collegeInputRef : undefined}
-                    type="text"
-                    tabIndex={isInteractive ? 0 : -1}
-                    placeholder="e.g. GTU / College Name"
-                    value={institutionName}
-                    onChange={(e) => {
-                      if (!isInteractive) return;
-                      setErrorMessage(null);
-                      setInstitutionName(e.target.value);
-                    }}
-                    onKeyDown={isInteractive ? handleEnterKey : undefined}
-                    className="w-full px-3.5 py-3 bg-zinc-950/90 border-2 border-zinc-800 focus:border-sky-400 rounded-xl text-base sm:text-sm font-semibold text-white placeholder:text-zinc-600 placeholder:font-normal outline-none transition"
-                  />
-                </div>
+              <div className="sm:col-span-5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  College / University <span className="text-red-400">*</span>
+                </label>
+                <input
+                  ref={isInteractive ? collegeInputRef : undefined}
+                  type="text"
+                  tabIndex={isInteractive ? 0 : -1}
+                  placeholder="e.g. GTU / College Name"
+                  value={institutionName}
+                  onChange={(e) => {
+                    if (!isInteractive) return;
+                    setErrorMessage(null);
+                    setInstitutionName(e.target.value);
+                  }}
+                  onKeyDown={isInteractive ? handleEnterKey : undefined}
+                  className="w-full px-3.5 py-3 bg-zinc-950/90 border-2 border-zinc-800 focus:border-sky-400 rounded-xl text-base sm:text-sm font-semibold text-white placeholder:text-zinc-600 placeholder:font-normal outline-none transition"
+                />
+              </div>
 
-                <div className="sm:col-span-4">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                    Passing Year <span className="text-red-400">*</span>
-                  </label>
-                  <select
-                    tabIndex={isInteractive ? 0 : -1}
-                    value={passingYear}
-                    onChange={(e) => isInteractive && setPassingYear(Number(e.target.value))}
-                    className="w-full px-3.5 py-3 bg-zinc-950/90 border-2 border-zinc-800 focus:border-sky-400 rounded-xl text-base sm:text-sm font-semibold text-white outline-none transition"
-                  >
-                    {[2028, 2027, 2026, 2025, 2024, 2023, 2022, 2021].map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div className="sm:col-span-3">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Passing Year <span className="text-red-400">*</span>
+                </label>
+                <select
+                  tabIndex={isInteractive ? 0 : -1}
+                  value={passingYear}
+                  onChange={(e) => isInteractive && setPassingYear(Number(e.target.value))}
+                  className="w-full px-3.5 py-3 bg-zinc-950/90 border-2 border-zinc-800 focus:border-sky-400 rounded-xl text-base sm:text-sm font-semibold text-white outline-none transition"
+                >
+                  {[2028, 2027, 2026, 2025, 2024, 2023, 2022, 2021].map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           )}
 
+          {/* STEP 5: RESUME, PHOTO & DECLARATIONS (SIDE BY SIDE ON WIDE STAGE) */}
           {stepIdx === 5 && (
-            <div className="space-y-2.5">
-              {/* Resume PDF Upload */}
-              <div
-                className={`p-2.5 border border-dashed rounded-xl flex items-center justify-between gap-3 transition ${resumeDocId
-                  ? "border-emerald-500/65 bg-emerald-950/25"
-                  : "border-zinc-700/80 bg-zinc-950/80"
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Resume PDF Upload */}
+                <div
+                  className={`p-3 border border-dashed rounded-xl flex items-center justify-between gap-2.5 transition ${
+                    resumeDocId
+                      ? "border-emerald-500/65 bg-emerald-950/25"
+                      : "border-zinc-700/80 bg-zinc-950/80"
                   }`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
-                    <FileUp className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-white truncate">
-                      Resume PDF <span className="text-red-400">*</span>
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                      <FileUp className="w-4 h-4" />
                     </div>
-                    <div className="text-[11px] text-zinc-400 truncate">
-                      {resumeDocId ? (
-                        <span className="text-emerald-400 font-semibold">
-                          ✓ {resumeFileName || "Uploaded"}
-                        </span>
-                      ) : (
-                        "PDF only • Max 5 MB"
-                      )}
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-white truncate">
+                        Resume PDF <span className="text-red-400">*</span>
+                      </div>
+                      <div className="text-[11px] text-zinc-400 truncate">
+                        {resumeDocId ? (
+                          <span className="text-emerald-400 font-semibold">
+                            ✓ {resumeFileName || "Uploaded"}
+                          </span>
+                        ) : (
+                          "PDF only, Max 5 MB"
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900 hover:bg-emerald-600 border border-zinc-700 hover:border-emerald-500 text-white rounded-lg text-xs font-bold transition shrink-0">
-                  {isUploadingResume ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Upload className="w-3.5 h-3.5" />
-                  )}
-                  <span>{resumeDocId ? "Change" : "Upload"}</span>
-                  {isInteractive && (
-                    <input
-                      type="file"
-                      accept="application/pdf"
-                      disabled={isUploadingResume}
-                      onChange={onResumeUpload}
-                      className="sr-only"
-                    />
-                  )}
-                </label>
-              </div>
-
-              {/* Profile Photo Upload */}
-              <div
-                className={`p-2.5 border border-dashed rounded-xl flex items-center justify-between gap-3 transition ${profilePhotoDocId
-                  ? "border-emerald-500/65 bg-emerald-950/25"
-                  : "border-zinc-700/80 bg-zinc-950/80"
-                  }`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0 overflow-hidden">
-                    {photoPreview ? (
-                      <img
-                        src={photoPreview}
-                        alt="Preview"
-                        className="w-full h-full object-cover"
-                      />
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900 hover:bg-emerald-600 border border-zinc-700 hover:border-emerald-500 text-white rounded-lg text-xs font-semibold transition shrink-0">
+                    {isUploadingResume ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <User className="w-4 h-4" />
+                      <Upload className="w-3.5 h-3.5" />
                     )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-white truncate">
-                      Profile Photo <span className="text-red-400">*</span>
-                    </div>
-                    <div className="text-[11px] text-zinc-400 truncate">
-                      {profilePhotoDocId ? (
-                        <span className="text-emerald-400 font-semibold">✓ Verified</span>
-                      ) : (
-                        "JPG / PNG / WEBP • Max 5 MB"
-                      )}
-                    </div>
-                  </div>
+                    <span>{resumeDocId ? "Change" : "Upload"}</span>
+                    {isInteractive && (
+                      <input
+                        type="file"
+                        accept="application/pdf"
+                        disabled={isUploadingResume}
+                        onChange={onResumeUpload}
+                        className="sr-only"
+                      />
+                    )}
+                  </label>
                 </div>
 
-                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900 hover:bg-emerald-600 border border-zinc-700 hover:border-emerald-500 text-white rounded-lg text-xs font-bold transition shrink-0">
-                  {isUploadingPhoto ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Upload className="w-3.5 h-3.5" />
-                  )}
-                  <span>{photoPreview ? "Change" : "Upload"}</span>
-                  {isInteractive && (
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      disabled={isUploadingPhoto}
-                      onChange={onPhotoUpload}
-                      className="sr-only"
-                    />
-                  )}
-                </label>
+                {/* Profile Photo Upload */}
+                <div
+                  className={`p-3 border border-dashed rounded-xl flex items-center justify-between gap-2.5 transition ${
+                    profilePhotoDocId
+                      ? "border-emerald-500/65 bg-emerald-950/25"
+                      : "border-zinc-700/80 bg-zinc-950/80"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0 overflow-hidden">
+                      {photoPreview ? (
+                        <img
+                          src={photoPreview}
+                          alt="Preview"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <User className="w-4 h-4" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-white truncate">
+                        Profile Photo <span className="text-red-400">*</span>
+                      </div>
+                      <div className="text-[11px] text-zinc-400 truncate">
+                        {profilePhotoDocId ? (
+                          <span className="text-emerald-400 font-semibold">✓ Verified</span>
+                        ) : (
+                          "JPG / PNG, Max 5 MB"
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900 hover:bg-emerald-600 border border-zinc-700 hover:border-emerald-500 text-white rounded-lg text-xs font-semibold transition shrink-0">
+                    {isUploadingPhoto ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5" />
+                    )}
+                    <span>{photoPreview ? "Change" : "Upload"}</span>
+                    {isInteractive && (
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={isUploadingPhoto}
+                        onChange={onPhotoUpload}
+                        className="sr-only"
+                      />
+                    )}
+                  </label>
+                </div>
               </div>
 
               {/* Declarations */}
-              <div className="space-y-1 pt-0.5 text-[11px] text-zinc-400">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5 pt-0.5 text-[11px] text-zinc-400">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -1059,7 +1034,7 @@ export function PendulumApplicationForm({
                     onChange={(e) => isInteractive && setAccuracyConfirmed(e.target.checked)}
                     className="w-3.5 h-3.5 accent-emerald-500 rounded"
                   />
-                  <span>I confirm all provided details and documents are accurate.</span>
+                  <span>I confirm all provided details are accurate.</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -1069,7 +1044,7 @@ export function PendulumApplicationForm({
                     onChange={(e) => isInteractive && setWhatsappConsent(e.target.checked)}
                     className="w-3.5 h-3.5 accent-emerald-500 rounded"
                   />
-                  <span>Send me interview schedule &amp; status updates on WhatsApp.</span>
+                  <span>Send interview updates on WhatsApp.</span>
                 </label>
               </div>
             </div>
@@ -1077,21 +1052,21 @@ export function PendulumApplicationForm({
         </div>
 
         {/* BOTTOM NAVIGATION BAR */}
-        <div className="relative z-10 max-w-lg mx-auto w-full pt-2.5 border-t border-white/10 flex items-center justify-between gap-3">
+        <div className="relative z-10 max-w-2xl mx-auto w-full pt-3 border-t border-white/10 flex items-center justify-between gap-3">
           {stepIdx > 0 ? (
             <button
               type="button"
               tabIndex={isInteractive ? 0 : -1}
               onClick={isInteractive ? handleBack : undefined}
               disabled={isTransitioning}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white text-xs font-semibold transition cursor-pointer touch-manipulation disabled:opacity-50"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back</span>
             </button>
           ) : (
-            <span className="text-[11px] font-semibold text-zinc-500">
-              Free screening • ~2 mins
+            <span className="text-[11px] font-medium text-zinc-400">
+              Free screening, takes ~2 mins
             </span>
           )}
 
@@ -1101,7 +1076,7 @@ export function PendulumApplicationForm({
               tabIndex={isInteractive ? 0 : -1}
               onClick={isInteractive ? handleNext : undefined}
               disabled={isTransitioning}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl font-extrabold text-xs sm:text-sm shadow-lg transition cursor-pointer touch-manipulation disabled:opacity-60 ${cfg.btnClass}`}
+              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-lg transition cursor-pointer touch-manipulation disabled:opacity-60 ${cfg.btnClass}`}
             >
               <span>{cfg.nextLabel}</span>
               <ArrowRight className="w-4 h-4" />
@@ -1111,7 +1086,7 @@ export function PendulumApplicationForm({
               type="submit"
               tabIndex={isInteractive ? 0 : -1}
               disabled={isSubmitting || isTransitioning}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/30 transition cursor-pointer touch-manipulation disabled:opacity-60"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/30 transition cursor-pointer touch-manipulation disabled:opacity-60"
             >
               {isSubmitting ? (
                 <>
@@ -1129,97 +1104,89 @@ export function PendulumApplicationForm({
     );
   };
 
+  const activeCfg = STEPS[activeStep] || STEPS[0];
   const activeChrome = STEPS[chromeStep] || STEPS[0];
+  const progressPercent = ((activeStep + 1) / STEPS.length) * 100;
 
   return (
     <form
       onSubmit={handleFinalSubmit}
-      className="relative w-full h-full min-h-[510px] sm:min-h-[520px] lg:min-h-0 overflow-hidden bg-black"
+      className="relative w-full h-full min-h-[470px] sm:min-h-[500px] lg:min-h-0"
     >
-      <div ref={stageRef} className="relative w-full h-full min-h-[510px] sm:min-h-[520px] lg:min-h-0">
-        {/* TOP FLOATING STEP PILL SWITCHER (AUTO-CENTERED ON MOBILE, NO SCROLLBAR) */}
-        <div className="absolute top-2 left-0 right-0 z-30 px-2.5 sm:px-5 flex justify-center pointer-events-none">
+      <div
+        ref={stageRef}
+        className="relative w-full h-full min-h-[470px] sm:min-h-[500px] lg:min-h-0"
+      >
+        {/* CLIPPED VISUAL BACKDROP + WATERMARK + PROGRESS HAIRLINE (ALLOWS DATE PICKER POPOVER TO FLOAT CLEANLY OVER BOTTOM BAR) */}
+        <div
+          className="absolute inset-0 rounded-2xl sm:rounded-3xl overflow-hidden pointer-events-none z-0"
+          style={{ background: activeCfg.bgStyle }}
+        >
+          {/* Minimal 2px top progress hairline (no floating pill bar) */}
+          <div className="absolute top-0 inset-x-0 h-[2px] bg-white/5">
+            <div
+              className="h-full transition-all duration-500 ease-out"
+              style={{
+                width: `${progressPercent}%`,
+                backgroundColor: activeChrome.accentText,
+              }}
+            />
+          </div>
+
           <div
-            ref={pillBarRef}
-            className="pointer-events-auto no-scrollbar inline-flex items-center gap-0.5 sm:gap-1 bg-black/85 backdrop-blur-md border border-white/12 rounded-full px-1.5 sm:px-2 py-1 sm:py-1.5 shadow-2xl max-w-full overflow-x-auto"
+            className="select-none absolute right-6 bottom-12 font-display font-extrabold leading-none tracking-tighter opacity-[0.045] text-white"
+            style={{ fontSize: "clamp(5.5rem, 12vw, 9.5rem)" }}
           >
-            {STEPS.map((s, idx) => {
-              const isCurrent = idx === pillActiveStep;
-              const isDone = isStepCompleted(idx);
-              return (
-                <button
-                  key={s.id}
-                  ref={(el) => {
-                    pillBtnRefs.current[idx] = el;
-                  }}
-                  type="button"
-                  onClick={() => {
-                    if (idx === activeStep || isTransitioningRef.current) return;
-                    setErrorMessage(null);
-                    swingToStep(idx);
-                  }}
-                  className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold transition-all duration-200 cursor-pointer touch-manipulation shrink-0 ${isCurrent
-                    ? "bg-white text-black shadow-sm"
-                    : "text-zinc-400 hover:text-white"
-                    }`}
-                >
-                  <span>{s.label}</span>
-                  {isDone && !isCurrent && (
-                    <Check className="w-3 h-3 text-emerald-400 shrink-0" />
-                  )}
-                </button>
-              );
-            })}
+            {activeCfg.num}
           </div>
         </div>
 
-        {/* LAYER A: CURRENT ACTIVE FORM STEP */}
+        {/* LAYER A: CURRENT ACTIVE FORM STEP (NO OVERFLOW-HIDDEN SO CALENDAR POPOVER NEVER CLIPS) */}
         <div
-          className={`absolute inset-0 z-10 ${isTransitioning ? "pointer-events-none select-none" : ""
-            }`}
+          className={`relative z-10 w-full h-full ${
+            isTransitioning ? "pointer-events-none select-none" : ""
+          }`}
         >
-          {renderSlide(activeStep, !isTransitioning)}
+          {renderSlide(activeStep, !isTransitioning, false)}
         </div>
 
         {/* LAYER B: INCOMING STEP REVEALED DIAGONALLY ALONG THE SWINGING PENDULUM RAY */}
         {incomingStep !== null && (
-          <div
-            ref={revealLayerRef}
-            style={INITIAL_REVEAL_STYLE}
-            className="absolute inset-0 z-20 pointer-events-none select-none"
-          >
-            {renderSlide(incomingStep, false)}
+          <div className="absolute inset-0 rounded-2xl sm:rounded-3xl overflow-hidden z-20 pointer-events-none select-none">
+            <div ref={revealLayerRef} style={INITIAL_REVEAL_STYLE} className="w-full h-full">
+              {renderSlide(incomingStep, false, true)}
+            </div>
           </div>
         )}
 
-        {/* LAYER C: PENDULUM STRING + FULL WIPE DIVIDER RAY SVG */}
-        <svg
-          className="absolute inset-0 w-full h-full pointer-events-none z-25"
+        {/* LAYER C: PENDULUM STRING + FULL WIPE DIVIDER RAY SVG (CLIPPED TO CARD CORNERS) */}
+        <div
+          className="absolute inset-0 rounded-2xl sm:rounded-3xl overflow-hidden pointer-events-none"
           style={{ zIndex: 25 }}
         >
-          {/* Full diagonal ray visible during sweep/drag so the curtain cut edge is razor sharp */}
-          <line
-            ref={wipeRayLineRef}
-            x1="50%"
-            y1="0"
-            x2="50%"
-            y2="100%"
-            stroke={activeChrome.lineColor}
-            strokeWidth="1.5"
-            style={{ opacity: 0 }}
-          />
-          {/* Taut pendulum string from top-center pivot to bob */}
-          <line
-            ref={pendulumLineRef}
-            x1="50%"
-            y1="0"
-            x2="75%"
-            y2="40%"
-            stroke={activeChrome.lineColor}
-            strokeWidth="1.75"
-            strokeLinecap="round"
-          />
-        </svg>
+          <svg className="w-full h-full">
+            <line
+              ref={wipeRayLineRef}
+              x1="50%"
+              y1="0"
+              x2="50%"
+              y2="100%"
+              stroke={activeChrome.lineColor}
+              strokeWidth="1.5"
+              style={{ opacity: 0 }}
+            />
+            <line
+              ref={pendulumLineRef}
+              x1="50%"
+              y1="0"
+              x2="75%"
+              y2="40%"
+              stroke={activeChrome.lineColor}
+              strokeWidth="1.75"
+              strokeLinecap="round"
+            />
+          </svg>
+        </div>
 
         {/* LAYER D: INTERACTIVE SWINGING PENDULUM BOB (DRAGGABLE!) */}
         <div
@@ -1229,10 +1196,10 @@ export function PendulumApplicationForm({
           onPointerUp={handleBobPointerUp}
           onPointerCancel={handleBobPointerUp}
           title="Drag left or right to swing between form fields!"
-          className="absolute top-0 left-0 z-30 w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-zinc-950 border border-white/20 flex items-center justify-center shadow-[0_14px_30px_rgba(0,0,0,0.8)] cursor-grab active:cursor-grabbing select-none touch-none will-change-transform hover:border-white/40 transition-colors"
+          className="absolute top-0 left-0 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-zinc-950 border border-white/20 flex items-center justify-center shadow-[0_14px_30px_rgba(0,0,0,0.8)] cursor-grab active:cursor-grabbing select-none touch-none will-change-transform hover:border-white/40 transition-colors"
         >
           <span
-            className="font-black text-xs tracking-tighter select-none"
+            className="font-display font-bold text-xs sm:text-sm tracking-tight select-none"
             style={{ color: activeChrome.dotColor }}
           >
             {activeChrome.num}
