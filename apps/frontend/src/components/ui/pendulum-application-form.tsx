@@ -7,12 +7,50 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Award,
+  Briefcase,
   Check,
+  Code2,
   FileUp,
   Loader2,
+  MapPin,
   Upload,
   User,
+  Users,
 } from "lucide-react";
+
+const PROGRAM_HIGHLIGHTS = [
+  {
+    icon: Code2,
+    color: "text-blue-400 bg-blue-500/10 border-blue-500/20",
+    title: "Real-World Projects",
+    desc: "Live Web, Mobile & AI apps",
+  },
+  {
+    icon: Award,
+    color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+    title: "Verified Certificate & LOR",
+    desc: "GTU, College & HR Valid",
+  },
+  {
+    icon: Briefcase,
+    color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
+    title: "Job Placement Help",
+    desc: "Resume, Mocks, Referrals & PPO",
+  },
+  {
+    icon: Users,
+    color: "text-purple-400 bg-purple-500/10 border-purple-500/20",
+    title: "In-Office Mentorship",
+    desc: "Daily Sprints & PR Reviews",
+  },
+  {
+    icon: MapPin,
+    color: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20",
+    title: "Cloud & Ahmedabad Office",
+    desc: "202, Shitiratna, Navrangpura",
+  },
+];
 
 interface StepConfig {
   id: string;
@@ -122,7 +160,7 @@ const STEPS: StepConfig[] = [
   },
 ];
 
-const REST_ANGLE = 71; // Clean wide upper flank placement, 100% clear of headlines & inputs
+const REST_ANGLE = 73; // Wide upper flank placement, 100% clear of left list & right form
 const EDGE_ANGLE = 98;
 const INITIAL_REVEAL_STYLE: React.CSSProperties = {
   clipPath: "polygon(50% 0%, 50% 0%, 50% 0%)",
@@ -139,6 +177,7 @@ function easeOutBack(t: number): number {
 }
 
 export interface PendulumApplicationFormProps {
+  programValueInr?: number;
   whatsappNumber: string;
   setWhatsappNumber: (v: string) => void;
   fullName: string;
@@ -175,6 +214,7 @@ export interface PendulumApplicationFormProps {
 }
 
 export function PendulumApplicationForm({
+  programValueInr = 30000,
   whatsappNumber,
   setWhatsappNumber,
   fullName,
@@ -248,8 +288,8 @@ export function PendulumApplicationForm({
     const isNarrow = W < 540;
     const px = W * 0.5;
     const py = -6;
-    // Calibrated cleanly across both wide full-width desktop and narrow mobile screens
-    const L = isNarrow ? Math.min(H * 0.34, W * 0.38) : Math.min(H * 0.48, W * 0.40);
+    // Calibrated cleanly across unified full-width desktop stage and stacked mobile view
+    const L = isNarrow ? Math.min(H * 0.22, W * 0.38) : Math.min(H * 0.46, W * 0.36);
     return { W, H, px, py, L };
   }, []);
 
@@ -633,7 +673,7 @@ export function PendulumApplicationForm({
 
     return (
       <div
-        className="w-full h-full flex flex-col justify-between px-5 sm:px-10 md:px-14 pt-12 sm:pt-14 pb-5 sm:pb-6"
+        className="w-full h-full flex flex-col-reverse lg:flex-row relative"
         style={withBackground ? { background: cfg.bgStyle } : undefined}
       >
         {/* Subtle giant watermark number */}
@@ -646,8 +686,55 @@ export function PendulumApplicationForm({
           </div>
         )}
 
-        {/* CENTER HEROIC CONTENT AREA */}
-        <div className="relative z-10 flex-1 flex flex-col justify-center max-w-2xl mx-auto w-full py-2">
+        {/* LEFT SIDE CORNER INSIDE PENDULUM STAGE: PROGRAM FEE & HIGHLIGHTS LIST */}
+        <aside className="relative z-10 lg:w-[295px] xl:w-[320px] shrink-0 border-t lg:border-t-0 lg:border-r border-white/[0.08] px-5 py-5 sm:px-8 sm:py-6 lg:pl-7 lg:pr-6 lg:pt-24 lg:pb-7 flex flex-col justify-center">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-display text-2xl sm:text-[28px] font-extrabold text-white tracking-tight leading-none">
+                ₹{programValueInr.toLocaleString("en-IN")}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] font-bold tracking-wide">
+                Apply Free (₹0)
+              </span>
+            </div>
+            <p className="text-xs font-medium text-zinc-300">
+              All-Inclusive (Post-Selection)
+            </p>
+            <p className="text-[11px] font-medium text-zinc-400/80">
+              Installments Available
+            </p>
+          </div>
+
+          <div className="h-px bg-white/[0.08] my-3.5 lg:my-4" />
+
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+            {PROGRAM_HIGHLIGHTS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.title} className="flex items-start gap-2.5 min-w-0">
+                  <div
+                    className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${item.color}`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-[13px] font-semibold text-white leading-tight">
+                      {item.title}
+                    </div>
+                    <div className="text-[11px] text-zinc-400 leading-snug mt-0.5">
+                      {item.desc}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+
+        {/* RIGHT MAIN FORM AREA INSIDE THE SAME PENDULUM STAGE */}
+        <div className="relative z-10 flex-1 min-w-0 min-h-[430px] sm:min-h-[460px] lg:min-h-0 flex flex-col justify-between px-5 sm:px-8 lg:px-10 xl:px-14 pt-14 sm:pt-16 pb-5 sm:pb-6">
+          {/* CENTER HEROIC CONTENT AREA */}
+          <div className="flex-1 flex flex-col justify-center max-w-2xl mx-auto w-full py-2">
           {/* Step Counter Eyebrow */}
           <div className="mb-1.5">
             <span
@@ -662,7 +749,7 @@ export function PendulumApplicationForm({
           <h2
             className="font-display font-extrabold uppercase tracking-tight leading-[0.95] text-white mb-2"
             style={{
-              fontSize: "clamp(1.75rem, 4.2vw, 3.1rem)",
+              fontSize: "clamp(1.7rem, 3.4vw, 2.9rem)",
               letterSpacing: "-0.025em",
             }}
           >
@@ -1051,54 +1138,55 @@ export function PendulumApplicationForm({
           )}
         </div>
 
-        {/* BOTTOM NAVIGATION BAR */}
-        <div className="relative z-10 max-w-2xl mx-auto w-full pt-3 border-t border-white/10 flex items-center justify-between gap-3">
-          {stepIdx > 0 ? (
-            <button
-              type="button"
-              tabIndex={isInteractive ? 0 : -1}
-              onClick={isInteractive ? handleBack : undefined}
-              disabled={isTransitioning}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white text-xs font-semibold transition cursor-pointer touch-manipulation disabled:opacity-50"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back</span>
-            </button>
-          ) : (
-            <span className="text-[11px] font-medium text-zinc-400">
-              Free screening, takes ~2 mins
-            </span>
-          )}
+          {/* BOTTOM NAVIGATION BAR */}
+          <div className="max-w-2xl mx-auto w-full pt-3 border-t border-white/10 flex items-center justify-between gap-3">
+            {stepIdx > 0 ? (
+              <button
+                type="button"
+                tabIndex={isInteractive ? 0 : -1}
+                onClick={isInteractive ? handleBack : undefined}
+                disabled={isTransitioning}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white text-xs font-semibold transition cursor-pointer touch-manipulation disabled:opacity-50"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+            ) : (
+              <span className="text-[11px] font-medium text-zinc-400">
+                Free screening, takes ~2 mins
+              </span>
+            )}
 
-          {stepIdx < STEPS.length - 1 ? (
-            <button
-              type="button"
-              tabIndex={isInteractive ? 0 : -1}
-              onClick={isInteractive ? handleNext : undefined}
-              disabled={isTransitioning}
-              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-lg transition cursor-pointer touch-manipulation disabled:opacity-60 ${cfg.btnClass}`}
-            >
-              <span>{cfg.nextLabel}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          ) : (
-            <button
-              type="submit"
-              tabIndex={isInteractive ? 0 : -1}
-              disabled={isSubmitting || isTransitioning}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/30 transition cursor-pointer touch-manipulation disabled:opacity-60"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" /> Submitting...
-                </>
-              ) : (
-                <>
-                  <Check className="w-4 h-4" /> Submit Application (Free)
-                </>
-              )}
-            </button>
-          )}
+            {stepIdx < STEPS.length - 1 ? (
+              <button
+                type="button"
+                tabIndex={isInteractive ? 0 : -1}
+                onClick={isInteractive ? handleNext : undefined}
+                disabled={isTransitioning}
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-lg transition cursor-pointer touch-manipulation disabled:opacity-60 ${cfg.btnClass}`}
+              >
+                <span>{cfg.nextLabel}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                tabIndex={isInteractive ? 0 : -1}
+                disabled={isSubmitting || isTransitioning}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/30 transition cursor-pointer touch-manipulation disabled:opacity-60"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" /> Submitting...
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-4 h-4" /> Submit Application (Free)
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -1111,28 +1199,17 @@ export function PendulumApplicationForm({
   return (
     <form
       onSubmit={handleFinalSubmit}
-      className="relative w-full h-full min-h-[520px] sm:min-h-[560px] lg:min-h-0"
+      className="relative flex-1 w-full h-full flex flex-col"
     >
       <div
         ref={stageRef}
-        className="relative w-full h-full min-h-[520px] sm:min-h-[560px] lg:min-h-0"
+        className="relative flex-1 w-full h-full"
       >
-        {/* CLIPPED VISUAL BACKDROP + WATERMARK + PROGRESS HAIRLINE (ALLOWS DATE PICKER POPOVER TO FLOAT CLEANLY OVER BOTTOM BAR) */}
+        {/* CLIPPED VISUAL BACKDROP + WATERMARK */}
         <div
           className="absolute inset-0 rounded-2xl sm:rounded-3xl overflow-hidden pointer-events-none z-0"
           style={{ background: activeCfg.bgStyle }}
         >
-          {/* Minimal 2px top progress hairline (no floating pill bar) */}
-          <div className="absolute top-0 inset-x-0 h-[2px] bg-white/5">
-            <div
-              className="h-full transition-all duration-500 ease-out"
-              style={{
-                width: `${progressPercent}%`,
-                backgroundColor: activeChrome.accentText,
-              }}
-            />
-          </div>
-
           <div
             className="select-none absolute right-6 bottom-12 font-display font-extrabold leading-none tracking-tighter opacity-[0.045] text-white"
             style={{ fontSize: "clamp(5.5rem, 12vw, 9.5rem)" }}
@@ -1150,7 +1227,7 @@ export function PendulumApplicationForm({
           {renderSlide(activeStep, !isTransitioning, false)}
         </div>
 
-        {/* LAYER B: INCOMING STEP REVEALED DIAGONALLY ALONG THE SWINGING PENDULUM RAY */}
+        {/* LAYER B: INCOMING STEP REVEALED DIAGONALLY ALONG THE SWINGING PENDULUM RAY ACROSS EVERYTHING */}
         {incomingStep !== null && (
           <div className="absolute inset-0 rounded-2xl sm:rounded-3xl overflow-hidden z-20 pointer-events-none select-none">
             <div ref={revealLayerRef} style={INITIAL_REVEAL_STYLE} className="w-full h-full">
@@ -1159,11 +1236,20 @@ export function PendulumApplicationForm({
           </div>
         )}
 
-        {/* LAYER C: PENDULUM STRING + FULL WIPE DIVIDER RAY SVG (CLIPPED TO CARD CORNERS) */}
+        {/* LAYER C: FULL-WIDTH PROGRESS HAIRLINE + PENDULUM STRING + WIPE RAY SVG */}
         <div
           className="absolute inset-0 rounded-2xl sm:rounded-3xl overflow-hidden pointer-events-none"
           style={{ zIndex: 25 }}
         >
+          <div className="absolute top-0 inset-x-0 h-[2px] bg-white/5">
+            <div
+              className="h-full transition-all duration-500 ease-out"
+              style={{
+                width: `${progressPercent}%`,
+                backgroundColor: activeChrome.accentText,
+              }}
+            />
+          </div>
           <svg className="w-full h-full">
             <line
               ref={wipeRayLineRef}

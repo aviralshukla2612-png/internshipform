@@ -310,7 +310,7 @@ export function InternshipPortalClient({
         <div className="flex flex-col flex-1 min-h-0 lg:h-full">
           {/* MINIMAL SLIM TOP BAR (ENLARGED LOGO ONLY — NO WORDING) */}
           <header className="border-b border-zinc-900 bg-black/95 backdrop-blur-md shrink-0 z-40">
-            <div className="max-w-6xl mx-auto px-3 sm:px-5 h-12 flex items-center justify-between gap-3">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 h-12 flex items-center justify-between gap-3">
               <div className="flex items-center shrink-0">
                 <img
                   src="/logo.webp"
@@ -341,11 +341,11 @@ export function InternshipPortalClient({
             </div>
           </header>
 
-          {/* MAIN CONTENT: FULL-VIEWPORT EXPANDED PENDULUM APPLICATION FORM */}
-          <main className="flex-1 min-h-0 flex flex-col justify-center px-3 sm:px-6 py-3 sm:py-5 max-w-6xl mx-auto w-full">
+          {/* MAIN CONTENT: UNIFIED FULL-WIDTH PENDULUM CANVAS COVERING BOTH LEFT LIST & APPLICATION FORM */}
+          <main className="flex-1 min-h-0 flex flex-col justify-center px-3 sm:px-6 py-3 sm:py-4 max-w-7xl mx-auto w-full">
             <section
               id="apply-form-panel"
-              className="flex-1 min-h-[520px] sm:min-h-[560px] lg:min-h-0 lg:max-h-[700px] w-full rounded-2xl sm:rounded-3xl bg-black border border-zinc-800/90 shadow-[0_0_90px_rgba(37,99,235,0.09)] flex flex-col justify-center relative z-20"
+              className="flex-1 lg:min-h-0 lg:max-h-[660px] w-full rounded-2xl sm:rounded-3xl bg-black border border-zinc-800/90 shadow-[0_0_90px_rgba(37,99,235,0.09)] flex flex-col justify-center relative z-20"
             >
               {submissionSuccess ? (
                 <div className="p-6 sm:p-10 text-center space-y-5">
@@ -391,6 +391,7 @@ export function InternshipPortalClient({
                 </div>
               ) : (
                 <PendulumApplicationForm
+                  programValueInr={programValueInr}
                   whatsappNumber={whatsappNumber}
                   setWhatsappNumber={setWhatsappNumber}
                   fullName={fullName}
