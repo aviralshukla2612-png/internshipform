@@ -700,12 +700,12 @@ export function PendulumApplicationForm({
             </span>
           </div>
 
-          {/* Bold Improve.Skills-Inspired Display Headline */}
+          {/* Bold Modern Display Headline */}
           <h2
-            className="font-black uppercase tracking-tight leading-[0.94] text-white mb-1"
+            className="font-display font-extrabold uppercase tracking-tight leading-[0.96] text-white mb-1"
             style={{
-              fontSize: "clamp(1.45rem, 2.8vw, 2.15rem)",
-              letterSpacing: "-0.035em",
+              fontSize: "clamp(1.5rem, 2.8vw, 2.2rem)",
+              letterSpacing: "-0.025em",
             }}
           >
             <span className="block">{cfg.headline1}</span>

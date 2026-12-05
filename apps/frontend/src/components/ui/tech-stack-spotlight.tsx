@@ -148,7 +148,7 @@ export function TechStackSpotlight() {
           className="animate-stack-flip inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap min-w-0"
         >
           <span
-            className="text-[11px] sm:text-[13px] font-black uppercase tracking-[0.1em] sm:tracking-[0.14em] transition-colors shrink-0"
+            className="font-display text-xs sm:text-[13px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.15em] transition-colors shrink-0"
             style={{
               color: active.accent,
               textShadow: `0 0 18px ${active.glow}`,
@@ -157,7 +157,7 @@ export function TechStackSpotlight() {
             {active.name}
           </span>
           <span className="h-3 w-[1px] bg-white/15 shrink-0" />
-          <span className="text-[9.5px] sm:text-[10px] font-semibold text-zinc-300 tracking-wide truncate">
+          <span className="text-[10px] font-medium text-zinc-300 tracking-normal truncate">
             {active.tag}
           </span>
         </div>

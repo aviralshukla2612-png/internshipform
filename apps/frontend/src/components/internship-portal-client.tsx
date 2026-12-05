@@ -346,16 +346,13 @@ export function InternshipPortalClient({
         <div className="flex flex-col flex-1 min-h-0 lg:h-full">
           {/* MINIMAL SLIM TOP BAR */}
           <header className="border-b border-zinc-900 bg-black/95 backdrop-blur-md shrink-0 z-40">
-            <div className="max-w-6xl mx-auto px-3 sm:px-5 h-11 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 min-w-0">
+            <div className="max-w-6xl mx-auto px-3 sm:px-5 h-12 flex items-center justify-between gap-3">
+              <div className="flex items-center shrink-0">
                 <img
                   src="/logo.webp"
                   alt="Emperor Smart Solutions"
-                  className="w-6 h-6 object-contain shrink-0"
+                  className="h-8 sm:h-9 w-auto object-contain shrink-0 select-none"
                 />
-                <span className="font-extrabold text-sm tracking-tight truncate">
-                  Emperor <span className="text-blue-400">Smart Solutions</span>
-                </span>
               </div>
 
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -394,14 +391,14 @@ export function InternshipPortalClient({
                 {/* Clean Minimal Program Header */}
                 <div className="flex items-center justify-between gap-2 px-0.5 shrink-0">
                   <div className="min-w-0">
-                    <h2 className="text-sm font-black tracking-tight text-white truncate leading-tight">
+                    <h2 className="font-display text-sm sm:text-[15px] font-bold tracking-tight text-white truncate leading-tight">
                       Full-Stack, Mobile &amp; AI Internship
                     </h2>
-                    <p className="text-[10px] text-zinc-400 truncate">
+                    <p className="text-[11px] text-zinc-400 font-normal truncate mt-0.5">
                       Emperor Smart Solutions, Navrangpura, Ahmedabad
                     </p>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] font-bold shrink-0">
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] font-semibold shrink-0">
                     Apply Free (₹0)
                   </span>
                 </div>
@@ -425,14 +422,14 @@ export function InternshipPortalClient({
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent pt-10 pb-2.5 px-3.5 flex items-end justify-between gap-2 pointer-events-none">
                     <div className="min-w-0">
-                      <div className="text-sm sm:text-base font-black text-white leading-tight drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
+                      <div className="font-display text-sm sm:text-base font-bold tracking-tight text-white leading-tight drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
                         ₹{programValueInr.toLocaleString("en-IN")} Program Fee
                       </div>
-                      <div className="text-[11px] font-medium text-zinc-300 leading-tight mt-0.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+                      <div className="text-[11px] font-normal text-zinc-300 leading-tight mt-0.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
                         All-Inclusive, Installments Available
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded-md bg-black/75 border border-white/15 text-[10px] font-bold text-zinc-200 shrink-0 backdrop-blur-sm">
+                    <span className="px-2 py-0.5 rounded-md bg-black/75 border border-white/15 text-[10px] font-semibold text-zinc-200 shrink-0 backdrop-blur-sm">
                       Post-Selection
                     </span>
                   </div>
@@ -459,10 +456,10 @@ export function InternshipPortalClient({
                           className={`w-full h-full object-cover transition-transform duration-700 ease-out select-none group-hover:scale-105 ${tile.position}`}
                         />
                         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent pt-8 pb-2 px-2.5 pointer-events-none">
-                          <div className="text-[11px] font-extrabold text-white leading-tight truncate drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
+                          <div className="text-xs font-semibold tracking-[-0.01em] text-white leading-tight truncate drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
                             {tile.title}
                           </div>
-                          <div className="text-[10px] font-medium text-zinc-300/90 leading-tight truncate mt-0.5">
+                          <div className="text-[10px] font-normal text-zinc-300/90 leading-tight truncate mt-0.5">
                             {tile.sub}
                           </div>
                         </div>
@@ -490,10 +487,10 @@ export function InternshipPortalClient({
                             className={`w-full h-full object-cover transition-transform duration-700 ease-out select-none group-hover:scale-105 ${tile.position}`}
                           />
                           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent pt-7 pb-2 px-2.5 sm:px-2 pointer-events-none">
-                            <div className="text-[11px] font-extrabold text-white leading-tight truncate drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
+                            <div className="text-[11px] font-semibold tracking-[-0.01em] text-white leading-tight truncate drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
                               {tile.title}
                             </div>
-                            <div className="text-[10px] font-medium text-zinc-300/90 leading-tight truncate">
+                            <div className="text-[10px] font-normal text-zinc-300/90 leading-tight truncate">
                               {isLastMobileWide ? (
                                 <>
                                   <span className="sm:hidden">Navrangpura, Ahmedabad</span>

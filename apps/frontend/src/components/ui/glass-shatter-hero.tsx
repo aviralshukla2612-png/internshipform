@@ -467,10 +467,10 @@ export function GlassShatterOverlay({
       >
         <div className="relative w-full max-w-4xl mx-auto space-y-4 sm:space-y-5">
           <h1
-            className="font-black uppercase tracking-tight leading-[0.94] text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.92)]"
+            className="font-display font-extrabold uppercase tracking-tight leading-[0.95] text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.92)]"
             style={{
               fontSize: "clamp(2.05rem, 9.6vw, 6.2rem)",
-              letterSpacing: "-0.04em",
+              letterSpacing: "-0.03em",
             }}
           >
             <span className="block">LOOKING FOR</span>
