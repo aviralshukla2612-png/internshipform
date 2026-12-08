@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
-import { ShieldCheck, Plus, UserPlus, Key, Mail, Building, Loader2 } from "lucide-react";
+import { ShieldCheck, Plus, UserPlus, Key, Mail, Building, Loader2, Eye, EyeOff } from "lucide-react";
 import { UserRoleType } from "@recruitment/shared";
 
 export default function UsersPage() {
@@ -15,6 +15,7 @@ export default function UsersPage() {
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<UserRoleType>(UserRoleType.HR_ADMIN);
   const [department, setDepartment] = useState("Human Resources");
   const [designation, setDesignation] = useState("Recruitment Lead");
@@ -167,14 +168,24 @@ export default function UsersPage() {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Initial Password</label>
-                <input
-                  type="password"
-                  required
-                  placeholder="Min 8 characters"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg"
-                />
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    placeholder="Min 8 characters"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full pl-3 pr-10 py-2 border rounded-lg"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               <div>
