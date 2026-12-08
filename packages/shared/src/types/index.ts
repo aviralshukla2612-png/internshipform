@@ -95,7 +95,7 @@ export interface CandidateApplicationSubmissionDto {
   additionalInformation?: string;
 
   // Section E: Documents
-  resumeDocId: string;
+  resumeDocId?: string;
   additionalDocIds?: string[];
 
   // Section F: Consent & Declaration

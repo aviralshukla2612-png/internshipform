@@ -198,11 +198,6 @@ export function InternshipPortalClient({
       return;
     }
 
-    if (!resumeDocId) {
-      setErrorMessage("Please upload your Resume / CV (PDF format).");
-      return;
-    }
-
     if (!profilePhotoDocId) {
       setErrorMessage("Please upload your Profile Photo (JPG, PNG, or WEBP).");
       return;
@@ -257,7 +252,7 @@ export function InternshipPortalClient({
         currentEmploymentStatus: "Student / Graduate",
         preferredJobLocation: "Hybrid / Remote / Office",
         expectedSalary: 0,
-        resumeDocId,
+        resumeDocId: resumeDocId || undefined,
         accuracyConfirmed: true,
         recruitmentProcessingConsent: true,
         privacyPolicyAcknowledged: true,

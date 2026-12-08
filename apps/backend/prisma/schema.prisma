@@ -440,7 +440,7 @@ model JobApplication {
   expectedSalary           Float
   availabilityDate         DateTime?
   additionalInformation    String?                    @db.Text
-  resumeDocId              String
+  resumeDocId              String?
   utmSource                String?
   utmMedium                String?
   utmCampaign              String?

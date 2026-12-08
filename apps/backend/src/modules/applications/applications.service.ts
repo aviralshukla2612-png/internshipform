@@ -336,7 +336,7 @@ export class ApplicationsService {
           expectedSalary: dto.expectedSalary,
           availabilityDate: dto.availabilityToJoinDate ? new Date(dto.availabilityToJoinDate) : null,
           additionalInformation: dto.additionalInformation,
-          resumeDocId: dto.resumeDocId,
+          resumeDocId: dto.resumeDocId?.trim() || null,
           utmSource: tracking.utmSource?.trim() || null,
           utmMedium: tracking.utmMedium?.trim() || null,
           utmCampaign: tracking.utmCampaign?.trim() || null,

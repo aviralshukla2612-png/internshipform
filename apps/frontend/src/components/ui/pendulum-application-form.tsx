@@ -207,7 +207,7 @@ const STEPS: StepConfig[] = [
       "radial-gradient(circle at 20% 18%, rgba(16, 185, 129, 0.22), transparent 56%), linear-gradient(155deg, #02100a 0%, #04160e 55%, #000000 100%)",
     headline1: "UPLOAD &",
     headline2: "SUBMIT.",
-    subtitle: "Attach your Resume PDF & Profile Photo to submit your free application.",
+    subtitle: "Attach your Profile Photo (and optional Resume PDF) to submit your free application.",
     nextLabel: "Submit",
   },
 ];
@@ -720,7 +720,6 @@ export function PendulumApplicationForm({
         return "Please enter your College / University name.";
       }
     } else if (idx === 5) {
-      if (!resumeDocId) return "Please upload your Resume / CV (PDF format).";
       if (!profilePhotoDocId) return "Please upload your Profile Photo (JPG, PNG, or WEBP).";
       if (!accuracyConfirmed) return "Please acknowledge the declaration to proceed.";
     }
@@ -1090,7 +1089,7 @@ export function PendulumApplicationForm({
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-white truncate">
-                        Resume PDF <span className="text-red-400">*</span>
+                        Resume PDF <span className="text-zinc-500 font-normal">(Optional)</span>
                       </div>
                       <div className="text-[11px] text-zinc-400 truncate">
                         {resumeDocId ? (

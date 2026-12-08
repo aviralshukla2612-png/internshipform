@@ -294,11 +294,6 @@ export default function ApplyPage() {
           }
         }
       }
-    } else if (currentStep === 5) {
-      if (!resumeDocId) {
-        setErrorMessage("A valid Resume/CV (PDF) upload is mandatory.");
-        return false;
-      }
     }
     return true;
   };
@@ -368,7 +363,7 @@ export default function ApplyPage() {
       expectedSalary: Number(expectedSalary) || 0,
       availabilityToJoinDate: availabilityDate || undefined,
       additionalInformation,
-      resumeDocId,
+      resumeDocId: resumeDocId || undefined,
       accuracyConfirmed,
       recruitmentProcessingConsent,
       privacyPolicyAcknowledged,
@@ -1163,7 +1158,7 @@ export default function ApplyPage() {
 
               <div className="p-6 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 text-center">
                 <FileUp className="w-10 h-10 text-blue-600 mx-auto mb-2" />
-                <h3 className="font-bold text-slate-900 text-sm">Resume / CV (PDF Format Only, Max 5MB)</h3>
+                <h3 className="font-bold text-slate-900 text-sm">Resume / CV (Optional — PDF Format Only, Max 5MB)</h3>
                 <p className="text-xs text-slate-500 mt-1 mb-4">
                   File signatures are checked via magic bytes to prevent masquerading scripts.
                 </p>
