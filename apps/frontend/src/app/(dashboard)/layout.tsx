@@ -25,6 +25,7 @@ import {
   X,
   ExternalLink,
   Activity,
+  PhoneMissed,
 } from "lucide-react";
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
@@ -68,6 +69,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const navItems = [
     { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, show: true },
     { label: "Applications", href: "/applications", icon: FileText, show: hasPermission("applications:read") },
+    { label: "Drop-Off Leads", href: "/partial-leads", icon: PhoneMissed, show: hasPermission("applications:read") },
     { label: "Candidates", href: "/candidates", icon: Users, show: hasPermission("candidates:read") },
     { label: "Job Positions", href: "/jobs-manager", icon: Briefcase, show: hasPermission("jobs:read") },
     { label: "Shortlisted", href: "/applications?status=SHORTLISTED", icon: CheckCircle, show: hasPermission("applications:read") },

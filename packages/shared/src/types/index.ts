@@ -120,6 +120,26 @@ export interface CandidateApplicationSubmissionDto {
   };
 }
 
+export interface PartialLeadCaptureDto {
+  whatsappNumber: string;
+  fullName?: string;
+  email?: string;
+  dateOfBirth?: string;
+  gender?: string;
+  degreeName?: string;
+  institutionName?: string;
+  passingYear?: number;
+  lastStepReached?: number;
+  lastStepLabel?: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  utmContent?: string;
+  utmTerm?: string;
+  fbclid?: string;
+  landingUrl?: string;
+}
+
 export interface ApplicationTrackingResponseDto {
   applicationId: string;
   candidateName: string;

@@ -140,6 +140,13 @@ enum MetaCapiDeliveryStatus {
   SKIPPED
 }
 
+enum PartialLeadStatus {
+  DROPPED_OFF
+  CONTACTED
+  CONVERTED
+  NOT_INTERESTED
+}
+
 // -------------------------------------------------------------
 // AUTHENTICATION & ACCESS CONTROL (RBAC)
 // -------------------------------------------------------------
@@ -729,4 +736,43 @@ model MetaConversionEventLog {
   @@index([createdAt])
   @@index([applicationId])
   @@index([eventId])
+}
+
+// -------------------------------------------------------------
+// PARTIAL / ABANDONED LEADS (STEP-BY-STEP DROP-OFF CAPTURE)
+// -------------------------------------------------------------
+
+model PartialLead {
+  id                       String            @id @default(uuid())
+  whatsappNumber           String            @unique
+  fullName                 String?
+  email                    String?
+  dateOfBirth              String?
+  gender                   String?
+  degreeName               String?
+  institutionName          String?
+  passingYear              Int?
+  lastStepReached          Int               @default(1)
+  lastStepLabel            String            @default("Number")
+  status                   PartialLeadStatus @default(DROPPED_OFF)
+  notes                    String?           @db.Text
+  convertedApplicationId   String?
+  convertedApplicationCode String?
+  convertedAt              DateTime?
+  utmSource                String?
+  utmMedium                String?
+  utmCampaign              String?
+  utmContent               String?
+  utmTerm                  String?
+  fbclid                   String?
+  landingUrl               String?           @db.Text
+  clientIp                 String?
+  clientUserAgent          String?           @db.Text
+  createdAt                DateTime          @default(now())
+  updatedAt                DateTime          @updatedAt
+
+  @@index([status])
+  @@index([lastStepReached])
+  @@index([createdAt])
+  @@index([updatedAt])
 }

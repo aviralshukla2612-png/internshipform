@@ -361,6 +361,23 @@ export class ApplicationsService {
         },
       });
 
+      // Automatically mark any matching partial / drop-off lead as CONVERTED
+      await tx.partialLead.updateMany({
+        where: {
+          whatsappNumber: {
+            in: Array.from(new Set([cleanWhatsapp, cleanMobile])),
+          },
+        },
+        data: {
+          status: 'CONVERTED' as any,
+          convertedApplicationId: application.id,
+          convertedApplicationCode: application.applicationCode,
+          convertedAt: new Date(),
+          lastStepReached: 6,
+          lastStepLabel: 'Submitted',
+        },
+      });
+
       return {
         applicationId: application.id,
         applicationCode: application.applicationCode,

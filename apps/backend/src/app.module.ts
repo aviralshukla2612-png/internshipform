@@ -15,6 +15,7 @@ import { EmailModule } from './modules/email/email.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { MarketingModule } from './modules/marketing/marketing.module';
+import { PartialLeadsModule } from './modules/partial-leads/partial-leads.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { MarketingModule } from './modules/marketing/marketing.module';
     ReportsModule,
     SettingsModule,
     MarketingModule,
+    PartialLeadsModule,
   ],
   providers: [
     {

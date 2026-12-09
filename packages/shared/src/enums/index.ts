@@ -148,3 +148,10 @@ export enum MetaCapiDeliveryStatus {
   FAILED = 'FAILED',
   SKIPPED = 'SKIPPED',
 }
+
+export enum PartialLeadStatus {
+  DROPPED_OFF = 'DROPPED_OFF',
+  CONTACTED = 'CONTACTED',
+  CONVERTED = 'CONVERTED',
+  NOT_INTERESTED = 'NOT_INTERESTED',
+}

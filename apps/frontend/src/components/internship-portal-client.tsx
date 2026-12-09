@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
-import { apiClient, uploadDocument } from "@/lib/api";
+import { apiClient, getApiBaseUrl, uploadDocument } from "@/lib/api";
 import { GlassShatterOverlay, type GlassState } from "@/components/ui/glass-shatter-hero";
 import { PendulumApplicationForm } from "@/components/ui/pendulum-application-form";
 import {
@@ -24,6 +24,15 @@ import {
   RotateCcw,
 } from "lucide-react";
 
+const PARTIAL_STEP_LABELS: Record<number, string> = {
+  1: "Number",
+  2: "Name",
+  3: "Email",
+  4: "Personal",
+  5: "Education",
+  6: "Upload",
+};
+
 interface InternshipPortalClientProps {
   skipBreakGlassForAds: boolean;
   programValueInr: number;
@@ -37,6 +46,8 @@ export function InternshipPortalClient({
 
   const viewContentFiredRef = useRef(false);
   const startAppFiredRef = useRef(false);
+  const maxStepReachedRef = useRef(1);
+  const lastCapturedSigRef = useRef("");
 
   // Submission Status
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -72,6 +83,137 @@ export function InternshipPortalClient({
 
   const isSiteRevealed = heroGlassState === "shattering" || heroGlassState === "broken";
 
+  // Keep latest form snapshot in ref for zero-lag beacon/debounce partial-lead capture
+  const latestFormRef = useRef({
+    whatsappNumber,
+    fullName,
+    email,
+    dob,
+    gender,
+    degreeName,
+    institutionName,
+    passingYear,
+    submissionSuccess,
+  });
+  latestFormRef.current = {
+    whatsappNumber,
+    fullName,
+    email,
+    dob,
+    gender,
+    degreeName,
+    institutionName,
+    passingYear,
+    submissionSuccess,
+  };
+
+  const capturePartialLeadSnapshot = useCallback(
+    (overrideStep?: number, useBeacon = false) => {
+      const state = latestFormRef.current;
+      if (state.submissionSuccess) return;
+
+      const cleanWa = state.whatsappNumber.replace(/\D/g, "").slice(0, 10);
+      if (cleanWa.length !== 10) return;
+
+      if (overrideStep && overrideStep > maxStepReachedRef.current) {
+        maxStepReachedRef.current = Math.min(6, overrideStep);
+      }
+      const stepNum = maxStepReachedRef.current;
+      const attribution = getStoredAttribution();
+      const hasReachedEducation = stepNum >= 5 || Boolean(state.institutionName.trim());
+
+      const payload: Record<string, unknown> = {
+        whatsappNumber: cleanWa,
+        lastStepReached: stepNum,
+        lastStepLabel: PARTIAL_STEP_LABELS[stepNum] || "Number",
+        ...(state.fullName.trim() ? { fullName: state.fullName.trim() } : {}),
+        ...(state.email.trim() ? { email: state.email.trim().toLowerCase() } : {}),
+        ...(state.dob ? { dateOfBirth: state.dob } : {}),
+        ...(state.gender ? { gender: state.gender } : {}),
+        ...(hasReachedEducation && state.degreeName ? { degreeName: state.degreeName } : {}),
+        ...(state.institutionName.trim()
+          ? { institutionName: state.institutionName.trim() }
+          : {}),
+        ...(hasReachedEducation && state.passingYear ? { passingYear: Number(state.passingYear) } : {}),
+        ...(attribution.utmSource ? { utmSource: attribution.utmSource } : {}),
+        ...(attribution.utmMedium ? { utmMedium: attribution.utmMedium } : {}),
+        ...(attribution.utmCampaign ? { utmCampaign: attribution.utmCampaign } : {}),
+        ...(attribution.utmContent ? { utmContent: attribution.utmContent } : {}),
+        ...(attribution.utmTerm ? { utmTerm: attribution.utmTerm } : {}),
+        ...(attribution.fbclid ? { fbclid: attribution.fbclid } : {}),
+        ...(attribution.landingUrl || attribution.sourceUrl
+          ? { landingUrl: attribution.landingUrl || attribution.sourceUrl }
+          : {}),
+      };
+
+      const serialized = JSON.stringify(payload);
+      if (serialized === lastCapturedSigRef.current) return;
+      lastCapturedSigRef.current = serialized;
+
+      const url = `${getApiBaseUrl()}/partial-leads/capture`;
+      if (useBeacon && typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+        try {
+          const blob = new Blob([serialized], { type: "application/json" });
+          navigator.sendBeacon(url, blob);
+          return;
+        } catch {
+          // Fallback to keepalive fetch below
+        }
+      }
+
+      void fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: serialized,
+        keepalive: true,
+      }).catch(() => {});
+    },
+    [],
+  );
+
+  // Debounced auto-capture once a valid 10-digit WhatsApp number is entered (and as more fields are typed)
+  useEffect(() => {
+    if (submissionSuccess) return;
+    const cleanWa = whatsappNumber.replace(/\D/g, "");
+    if (cleanWa.length !== 10) return;
+
+    const timer = window.setTimeout(() => {
+      capturePartialLeadSnapshot();
+    }, 1100);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    whatsappNumber,
+    fullName,
+    email,
+    dob,
+    gender,
+    degreeName,
+    institutionName,
+    passingYear,
+    submissionSuccess,
+    capturePartialLeadSnapshot,
+  ]);
+
+  // Flush immediately via sendBeacon if user switches apps or closes tab right after entering their number
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        capturePartialLeadSnapshot(undefined, true);
+      }
+    };
+    const handlePageHide = () => {
+      capturePartialLeadSnapshot(undefined, true);
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
+    };
+  }, [capturePartialLeadSnapshot]);
+
   // Capture attribution & optionally bypass Break-Glass for Meta Ads / ?direct=1 A/B tests
   useEffect(() => {
     captureAttributionFromUrl();
@@ -96,6 +238,9 @@ export function InternshipPortalClient({
   }, [isSiteRevealed, programValueInr]);
 
   const handleStepAdvance = (fromStep: number, toStep: number) => {
+    // Capture partial lead progress immediately on every forward step transition
+    capturePartialLeadSnapshot(Math.min(6, toStep + 1));
+
     if (fromStep === 0 && toStep >= 1 && !startAppFiredRef.current) {
       startAppFiredRef.current = true;
       const cleanWa = whatsappNumber.replace(/\D/g, "").slice(0, 10);
@@ -394,7 +539,23 @@ export function InternshipPortalClient({
                     </Link>
                     <button
                       type="button"
-                      onClick={() => setSubmissionSuccess(null)}
+                      onClick={() => {
+                        setSubmissionSuccess(null);
+                        setWhatsappNumber("");
+                        setFullName("");
+                        setEmail("");
+                        setDob("");
+                        setGender("");
+                        setInstitutionName("");
+                        setResumeDocId("");
+                        setResumeFileName("");
+                        setProfilePhotoDocId("");
+                        setPhotoPreview(null);
+                        setErrorMessage(null);
+                        maxStepReachedRef.current = 1;
+                        lastCapturedSigRef.current = "";
+                        startAppFiredRef.current = false;
+                      }}
                       className="w-full px-5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-200 text-xs font-bold transition"
                     >
                       Submit Another
