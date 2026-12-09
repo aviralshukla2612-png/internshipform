@@ -102,8 +102,9 @@ const FIRST_LOAD_BOOTSTRAP_SCRIPT = `
     // 2. Capture clicks/taps on Break-Glass before React finishes hydrating (zero dead clicks)
     function bufferTap(x, y, target) {
       if (window.__essHydrated) return;
-      if (!target || !target.closest) return;
-      var gate = target.closest('[data-glass-gate="true"]');
+      var el = target && target.nodeType === 3 ? target.parentElement : target;
+      if (!el || !el.closest) return;
+      var gate = el.closest('[data-glass-gate="true"]');
       if (!gate) return;
       window.__essPendingGlassTap = {
         x: typeof x === 'number' && x > 0 ? x : window.innerWidth * 0.5,

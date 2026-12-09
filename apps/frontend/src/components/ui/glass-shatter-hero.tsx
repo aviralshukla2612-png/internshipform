@@ -217,43 +217,70 @@ export function GlassShatterOverlay({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hoverGlowRef = useRef<HTMLDivElement>(null);
   const animRef = useRef<number | null>(null);
+  const failsafeTimerRef = useRef<number | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const stateRef = useRef<GlassState>(glassState);
 
   const [isShaking, setIsShaking] = useState(false);
 
+  const clearTimers = useCallback(() => {
+    if (animRef.current !== null) {
+      cancelAnimationFrame(animRef.current);
+      animRef.current = null;
+    }
+    if (failsafeTimerRef.current !== null) {
+      window.clearTimeout(failsafeTimerRef.current);
+      failsafeTimerRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
     stateRef.current = glassState;
     if (glassState === "intact") {
-      if (animRef.current) {
-        cancelAnimationFrame(animRef.current);
-        animRef.current = null;
-      }
+      clearTimers();
       if (hoverGlowRef.current) {
         hoverGlowRef.current.style.opacity = "0";
       }
       setIsShaking(false);
     }
-  }, [glassState]);
+  }, [glassState, clearTimers]);
 
-  const handleBackdropMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+  const handleBackdropPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    // Only show hover glow for real mouse pointers (prevents iOS Safari first-tap hover trap)
+    if (e.pointerType !== "mouse") return;
     const el = hoverGlowRef.current;
     if (!el) return;
     el.style.transform = `translate3d(${(e.clientX - 280).toFixed(0)}px, ${(e.clientY - 280).toFixed(0)}px, 0)`;
     el.style.opacity = "1";
   }, []);
 
-  const handleBackdropMouseLeave = useCallback(() => {
+  const handleBackdropPointerLeave = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
     if (hoverGlowRef.current) {
       hoverGlowRef.current.style.opacity = "0";
     }
   }, []);
 
   const startShatter = useCallback(
-    (ix: number, iy: number) => {
+    (rawIx: number, rawIy: number) => {
       if (stateRef.current !== "intact") return;
       const container = containerRef.current;
       const canvas = canvasRef.current;
-      if (!container || !canvas) return;
+
+      const finishBroken = () => {
+        clearTimers();
+        if (canvas) {
+          const c2d = canvas.getContext("2d");
+          c2d?.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        stateRef.current = "broken";
+        onStateChange("broken");
+      };
+
+      if (!container || !canvas) {
+        finishBroken();
+        return;
+      }
 
       if (hoverGlowRef.current) {
         hoverGlowRef.current.style.opacity = "0";
@@ -261,188 +288,239 @@ export function GlassShatterOverlay({
       stateRef.current = "cracking";
       onStateChange("cracking");
 
-      const W = Math.max(320, window.innerWidth);
-      const H = Math.max(480, window.innerHeight);
-      // Cap DPR at 1.5 during shatter for crisp 60fps mobile & Retina performance
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      canvas.style.width = `${W}px`;
-      canvas.style.height = `${H}px`;
-
-      const ctx = canvas.getContext("2d", { alpha: true });
-      if (!ctx) {
-        stateRef.current = "broken";
-        onStateChange("broken");
-        return;
-      }
-
-      const snapshot = buildGlassSnapshot(W, H, dpr);
-      const { shards, crackLines } = buildFractureMesh(W, H, ix, iy);
-
-      // Paint pure-black glass immediately to prevent any 1-frame flicker before rAF
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.drawImage(snapshot, 0, 0, W, H);
-
-      setIsShaking(true);
-      window.setTimeout(() => setIsShaking(false), 340);
-
-      // Slow-motion cinematic timings
+      // Failsafe: guarantee user can NEVER be stuck on the glass screen even if a mobile WebView stalls rAF
       const crackPhaseMs = 680;
       const shatterDurationMs = 3200;
-      const tStart = performance.now();
-      let prevTime = tStart;
-      let shatterStarted = false;
+      failsafeTimerRef.current = window.setTimeout(() => {
+        if (stateRef.current !== "broken") {
+          finishBroken();
+        }
+      }, crackPhaseMs + shatterDurationMs + 900);
 
-      const frame = (now: number) => {
-        const dt = Math.min(0.035, (now - prevTime) / 1000);
-        prevTime = now;
-        const elapsed = now - tStart;
+      try {
+        const W = Math.max(320, window.innerWidth || 390);
+        const H = Math.max(480, window.innerHeight || 844);
+        const ix = Number.isFinite(rawIx) && rawIx > 0 ? Math.min(W, rawIx) : W * 0.5;
+        const iy = Number.isFinite(rawIy) && rawIy > 0 ? Math.min(H, rawIy) : H * 0.46;
+        // Cap DPR at 1.5 during shatter for crisp 60fps mobile & Retina performance
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        canvas.style.width = `${W}px`;
+        canvas.style.height = `${H}px`;
+
+        const ctx = canvas.getContext("2d", { alpha: true });
+        if (!ctx) {
+          finishBroken();
+          return;
+        }
+
+        const snapshot = buildGlassSnapshot(W, H, dpr);
+        const { shards, crackLines } = buildFractureMesh(W, H, ix, iy);
+
+        // Paint pure-black glass immediately to prevent any 1-frame flicker before rAF
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, W, H);
+        ctx.drawImage(snapshot, 0, 0, W, H);
 
-        if (elapsed < crackPhaseMs) {
-          // Stage 1: Slow spiderweb fracture lines spreading from exact click point
-          const p = elapsed / crackPhaseMs;
-          const easedP = 1 - Math.pow(1 - p, 2.2);
-          ctx.drawImage(snapshot, 0, 0, W, H);
+        setIsShaking(true);
+        window.setTimeout(() => setIsShaking(false), 340);
 
-          const ringR = 14 + easedP * 220;
-          ctx.beginPath();
-          ctx.arc(ix, iy, ringR, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - p) * 0.65})`;
-          ctx.lineWidth = Math.max(0.8, 3 * (1 - p));
-          ctx.stroke();
+        // Initialize timestamps lazily inside the first rAF callback!
+        // W3C rAF passes the vsync frame-start timestamp which can be earlier than performance.now()
+        // on slower mobile CPUs — using rAF's own clock prevents negative elapsed / negative ctx.arc() radius.
+        let tStart: number | null = null;
+        let prevTime: number | null = null;
+        let shatterStarted = false;
 
-          const flashGrad = ctx.createRadialGradient(ix, iy, 0, ix, iy, 145 * easedP + 25);
-          flashGrad.addColorStop(0, `rgba(255, 255, 255, ${(1 - p * 0.45) * 0.92})`);
-          flashGrad.addColorStop(0.45, `rgba(186, 230, 253, ${(1 - p * 0.65) * 0.35})`);
-          flashGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
-          ctx.fillStyle = flashGrad;
-          ctx.fillRect(0, 0, W, H);
+        const frame = (now: number) => {
+          try {
+            if (tStart === null || prevTime === null) {
+              tStart = now;
+              prevTime = now;
+            }
+            const dt = Math.max(0, Math.min(0.035, (now - prevTime) / 1000));
+            prevTime = now;
+            const elapsed = Math.max(0, now - tStart);
 
-          ctx.lineCap = "round";
-          // Batched shadow cracks pass (1 stroke call instead of ~150)
-          ctx.beginPath();
-          for (const seg of crackLines) {
-            if (easedP <= seg.startFrac) continue;
-            const segP = Math.min(
-              1,
-              (easedP - seg.startFrac) / Math.max(0.06, seg.endFrac - seg.startFrac),
-            );
-            ctx.moveTo(seg.x1 + 1, seg.y1 + 1);
-            ctx.lineTo(seg.x1 + (seg.x2 - seg.x1) * segP + 1, seg.y1 + (seg.y2 - seg.y1) * segP + 1);
-          }
-          ctx.strokeStyle = "rgba(0, 0, 0, 0.72)";
-          ctx.lineWidth = 2.6;
-          ctx.stroke();
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, W, H);
 
-          // Batched white luminous cracks pass
-          ctx.beginPath();
-          for (const seg of crackLines) {
-            if (easedP <= seg.startFrac) continue;
-            const segP = Math.min(
-              1,
-              (easedP - seg.startFrac) / Math.max(0.06, seg.endFrac - seg.startFrac),
-            );
-            ctx.moveTo(seg.x1, seg.y1);
-            ctx.lineTo(seg.x1 + (seg.x2 - seg.x1) * segP, seg.y1 + (seg.y2 - seg.y1) * segP);
-          }
-          ctx.strokeStyle = "rgba(245, 250, 255, 0.95)";
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
+            if (elapsed < crackPhaseMs) {
+              // Stage 1: Slow spiderweb fracture lines spreading from exact tap/click point
+              const p = Math.min(1, Math.max(0, elapsed / crackPhaseMs));
+              const easedP = Math.max(0, Math.min(1, 1 - Math.pow(1 - p, 2.2)));
+              ctx.drawImage(snapshot, 0, 0, W, H);
 
-          animRef.current = requestAnimationFrame(frame);
-        } else {
-          // Stage 2: Fast 60fps 3D glass shards cascading away (zero per-shard clip/drawImage!)
-          if (!shatterStarted) {
-            shatterStarted = true;
-            stateRef.current = "shattering";
-            onStateChange("shattering");
-          }
+              const ringR = Math.max(0.5, 14 + easedP * 220);
+              ctx.beginPath();
+              ctx.arc(ix, iy, ringR, 0, Math.PI * 2);
+              ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - p) * 0.65})`;
+              ctx.lineWidth = Math.max(0.8, 3 * (1 - p));
+              ctx.stroke();
 
-          const shatterElapsed = elapsed - crackPhaseMs;
-          let anyVisible = false;
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
-          ctx.lineWidth = 1.15;
+              const flashR = Math.max(1, 145 * easedP + 25);
+              const flashGrad = ctx.createRadialGradient(ix, iy, 0, ix, iy, flashR);
+              flashGrad.addColorStop(0, `rgba(255, 255, 255, ${(1 - p * 0.45) * 0.92})`);
+              flashGrad.addColorStop(0.45, `rgba(186, 230, 253, ${(1 - p * 0.65) * 0.35})`);
+              flashGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+              ctx.fillStyle = flashGrad;
+              ctx.fillRect(0, 0, W, H);
 
-          for (let idx = 0; idx < shards.length; idx++) {
-            const s = shards[idx];
-            if (shatterElapsed > s.delayMs) {
-              s.vy += s.gravity * dt;
-              s.x += s.vx * dt;
-              s.y += s.vy * dt;
-              s.rot += s.vRot * dt;
-              s.tilt += s.vTilt * dt;
+              ctx.lineCap = "round";
+              // Batched shadow cracks pass (1 stroke call instead of ~150)
+              ctx.beginPath();
+              for (const seg of crackLines) {
+                if (easedP <= seg.startFrac) continue;
+                const segP = Math.min(
+                  1,
+                  (easedP - seg.startFrac) / Math.max(0.06, seg.endFrac - seg.startFrac),
+                );
+                ctx.moveTo(seg.x1 + 1, seg.y1 + 1);
+                ctx.lineTo(
+                  seg.x1 + (seg.x2 - seg.x1) * segP + 1,
+                  seg.y1 + (seg.y2 - seg.y1) * segP + 1,
+                );
+              }
+              ctx.strokeStyle = "rgba(0, 0, 0, 0.72)";
+              ctx.lineWidth = 2.6;
+              ctx.stroke();
 
-              const age = shatterElapsed - s.delayMs;
-              const fadeStart = 1750;
-              if (age > fadeStart) {
-                s.alpha = Math.max(0, 1 - (age - fadeStart) / 1150);
+              // Batched white luminous cracks pass
+              ctx.beginPath();
+              for (const seg of crackLines) {
+                if (easedP <= seg.startFrac) continue;
+                const segP = Math.min(
+                  1,
+                  (easedP - seg.startFrac) / Math.max(0.06, seg.endFrac - seg.startFrac),
+                );
+                ctx.moveTo(seg.x1, seg.y1);
+                ctx.lineTo(seg.x1 + (seg.x2 - seg.x1) * segP, seg.y1 + (seg.y2 - seg.y1) * segP);
+              }
+              ctx.strokeStyle = "rgba(245, 250, 255, 0.95)";
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+
+              animRef.current = requestAnimationFrame(frame);
+            } else {
+              // Stage 2: Fast 60fps 3D glass shards cascading away (zero per-shard clip/drawImage!)
+              if (!shatterStarted) {
+                shatterStarted = true;
+                stateRef.current = "shattering";
+                onStateChange("shattering");
+              }
+
+              const shatterElapsed = elapsed - crackPhaseMs;
+              let anyVisible = false;
+              ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+              ctx.lineWidth = 1.15;
+
+              for (let idx = 0; idx < shards.length; idx++) {
+                const s = shards[idx];
+                if (shatterElapsed > s.delayMs) {
+                  s.vy += s.gravity * dt;
+                  s.x += s.vx * dt;
+                  s.y += s.vy * dt;
+                  s.rot += s.vRot * dt;
+                  s.tilt += s.vTilt * dt;
+
+                  const age = shatterElapsed - s.delayMs;
+                  const fadeStart = 1750;
+                  if (age > fadeStart) {
+                    s.alpha = Math.max(0, 1 - (age - fadeStart) / 1150);
+                  }
+                }
+
+                if (s.alpha <= 0.01 || s.y > H + 280) continue;
+                anyVisible = true;
+
+                const scaleY = 0.26 + 0.74 * Math.abs(Math.cos(s.tilt));
+                const cosR = Math.cos(s.rot);
+                const sinR = Math.sin(s.rot);
+
+                // Direct affine matrix transform (avoids save/restore stack overhead per shard)
+                ctx.setTransform(
+                  dpr * cosR,
+                  dpr * sinR,
+                  -dpr * sinR * scaleY,
+                  dpr * cosR * scaleY,
+                  dpr * s.x,
+                  dpr * s.y,
+                );
+                ctx.globalAlpha = s.alpha;
+
+                ctx.beginPath();
+                ctx.moveTo(s.pts[0].x, s.pts[0].y);
+                for (let k = 1; k < s.pts.length; k++) {
+                  ctx.lineTo(s.pts[k].x, s.pts[k].y);
+                }
+                ctx.closePath();
+
+                ctx.fillStyle = s.fillStyle;
+                ctx.fill();
+
+                const glint = Math.pow(Math.max(0, Math.sin(s.tilt * 1.45)), 4) * 0.42;
+                if (glint > 0.03) {
+                  ctx.fillStyle = `rgba(255, 255, 255, ${glint.toFixed(2)})`;
+                  ctx.fill();
+                }
+
+                ctx.stroke();
+              }
+
+              ctx.globalAlpha = 1;
+
+              if (anyVisible && shatterElapsed < shatterDurationMs) {
+                animRef.current = requestAnimationFrame(frame);
+              } else {
+                finishBroken();
               }
             }
-
-            if (s.alpha <= 0.01 || s.y > H + 280) continue;
-            anyVisible = true;
-
-            const scaleY = 0.26 + 0.74 * Math.abs(Math.cos(s.tilt));
-            const cosR = Math.cos(s.rot);
-            const sinR = Math.sin(s.rot);
-
-            // Direct affine matrix transform (avoids save/restore stack overhead per shard)
-            ctx.setTransform(
-              dpr * cosR,
-              dpr * sinR,
-              -dpr * sinR * scaleY,
-              dpr * cosR * scaleY,
-              dpr * s.x,
-              dpr * s.y,
-            );
-            ctx.globalAlpha = s.alpha;
-
-            ctx.beginPath();
-            ctx.moveTo(s.pts[0].x, s.pts[0].y);
-            for (let k = 1; k < s.pts.length; k++) {
-              ctx.lineTo(s.pts[k].x, s.pts[k].y);
-            }
-            ctx.closePath();
-
-            ctx.fillStyle = s.fillStyle;
-            ctx.fill();
-
-            const glint = Math.pow(Math.max(0, Math.sin(s.tilt * 1.45)), 4) * 0.42;
-            if (glint > 0.03) {
-              ctx.fillStyle = `rgba(255, 255, 255, ${glint.toFixed(2)})`;
-              ctx.fill();
-            }
-
-            ctx.stroke();
+          } catch {
+            finishBroken();
           }
+        };
 
-          ctx.globalAlpha = 1;
-
-          if (anyVisible && shatterElapsed < shatterDurationMs) {
-            animRef.current = requestAnimationFrame(frame);
-          } else {
-            ctx.clearRect(0, 0, W, H);
-            stateRef.current = "broken";
-            onStateChange("broken");
-          }
-        }
-      };
-
-      animRef.current = requestAnimationFrame(frame);
+        animRef.current = requestAnimationFrame(frame);
+      } catch {
+        finishBroken();
+      }
     },
-    [onStateChange],
+    [onStateChange, clearTimers],
+  );
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    const t = e.touches[0];
+    if (t) {
+      touchStartRef.current = { x: t.clientX, y: t.clientY };
+    }
+  }, []);
+
+  const handleTouchEnd = useCallback(
+    (e: React.TouchEvent, useCenter = false) => {
+      const start = touchStartRef.current;
+      touchStartRef.current = null;
+      const t = e.changedTouches[0];
+      if (!t) return;
+      if (start) {
+        const moved = Math.hypot(t.clientX - start.x, t.clientY - start.y);
+        if (moved > 24) return; // Ignore scrolls/swipes, accept all real taps
+      }
+      e.preventDefault(); // Prevent duplicate synthetic mouse click after instant touch trigger
+      if (useCenter) {
+        startShatter(window.innerWidth * 0.5, window.innerHeight * 0.46);
+      } else {
+        startShatter(t.clientX, t.clientY);
+      }
+    },
+    [startShatter],
   );
 
   useEffect(() => {
     return () => {
-      if (animRef.current) cancelAnimationFrame(animRef.current);
+      clearTimers();
     };
-  }, []);
+  }, [clearTimers]);
 
   // Mark page hydrated & immediately replay any tap/click captured before React mounted
   useEffect(() => {
@@ -454,7 +532,7 @@ export function GlassShatterOverlay({
     delete document.documentElement.dataset.glassPending;
 
     const pending = win.__essPendingGlassTap;
-    if (pending && Date.now() - pending.ts < 10_000 && stateRef.current === "intact") {
+    if (pending && Date.now() - pending.ts < 30_000 && stateRef.current === "intact") {
       win.__essPendingGlassTap = null;
       startShatter(pending.x, pending.y);
     } else {
@@ -474,12 +552,23 @@ export function GlassShatterOverlay({
         glassState === "shattering" ? "pointer-events-none" : ""
       } ${isShaking ? "animate-impact-shake" : ""}`}
     >
-      {/* LAYER 1 (z-0): INTACT PURE-BLACK INTERACTIVE GLASS BACKDROP (CLICK-ONLY) */}
+      {/* LAYER 1 (z-0): INTACT PURE-BLACK INTERACTIVE GLASS BACKDROP (TAP / CLICK) */}
       {glassState === "intact" && (
         <div
+          role="button"
+          tabIndex={0}
+          aria-label="Break glass to open internship application"
           onClick={(e) => startShatter(e.clientX, e.clientY)}
-          onMouseMove={handleBackdropMouseMove}
-          onMouseLeave={handleBackdropMouseLeave}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={(e) => handleTouchEnd(e, false)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              startShatter(window.innerWidth * 0.5, window.innerHeight * 0.46);
+            }
+          }}
+          onPointerMove={handleBackdropPointerMove}
+          onPointerLeave={handleBackdropPointerLeave}
           className="absolute inset-0 z-0 select-none cursor-pointer touch-manipulation overflow-hidden"
           style={{
             background: "linear-gradient(135deg, #000000 0%, #050507 50%, #000000 100%)",
@@ -553,6 +642,14 @@ export function GlassShatterOverlay({
             <button
               type="button"
               data-glass-cta="true"
+              onTouchStart={(e) => {
+                e.stopPropagation();
+                handleTouchStart(e);
+              }}
+              onTouchEnd={(e) => {
+                e.stopPropagation();
+                handleTouchEnd(e, true);
+              }}
               onClick={(e) => {
                 e.stopPropagation();
                 startShatter(window.innerWidth * 0.5, window.innerHeight * 0.46);

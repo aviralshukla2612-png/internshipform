@@ -470,7 +470,7 @@ export function PendulumApplicationForm({
       const windUpMs = 170;
       const sweepMs = 680;
       const settleMs = 360;
-      const t0 = performance.now();
+      let t0: number | null = null;
 
       let chromeSwitched = false;
       let committed = false;
@@ -478,7 +478,8 @@ export function PendulumApplicationForm({
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
 
       const frame = (now: number) => {
-        const elapsed = now - t0;
+        if (t0 === null) t0 = now;
+        const elapsed = Math.max(0, now - t0);
 
         if (elapsed < windUpMs) {
           const p = easeInOutCubic(elapsed / windUpMs);
@@ -654,11 +655,12 @@ export function PendulumApplicationForm({
 
     const finishMs = 300;
     const settleMs = 300;
-    const t0 = performance.now();
+    let t0: number | null = null;
     let committed = false;
 
     const finishFrame = (now: number) => {
-      const elapsed = now - t0;
+      if (t0 === null) t0 = now;
+      const elapsed = Math.max(0, now - t0);
       if (elapsed < finishMs) {
         const p = easeInOutCubic(elapsed / finishMs);
         const a = currentA + (edgeGoal - currentA) * p;
@@ -850,7 +852,7 @@ export function PendulumApplicationForm({
                   inputMode="numeric"
                   maxLength={10}
                   tabIndex={isInteractive ? 0 : -1}
-                  placeholder="Enter 10-digit WhatsApp number"
+                  placeholder="10-digit WhatsApp number"
                   value={whatsappNumber}
                   onChange={(e) => {
                     if (!isInteractive) return;
