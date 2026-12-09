@@ -48,7 +48,7 @@ const PROGRAM_HIGHLIGHTS = [
   {
     icon: MapPin,
     color: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20",
-    title: "Cloud & Ahmedabad Office",
+    title: "Address",
     desc: "202, Shitiratna Complex, Law Garden, Ahmedabad",
   },
   {
