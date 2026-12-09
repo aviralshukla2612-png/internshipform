@@ -14,6 +14,7 @@ import {
   FileUp,
   Loader2,
   MapPin,
+  Phone,
   Upload,
   User,
   Users,
@@ -48,7 +49,14 @@ const PROGRAM_HIGHLIGHTS = [
     icon: MapPin,
     color: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20",
     title: "Cloud & Ahmedabad Office",
-    desc: "202, Shitiratna, Navrangpura",
+    desc: "202, Shitiratna Complex, Law Garden, Ahmedabad",
+  },
+  {
+    icon: Phone,
+    color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+    title: "Contact Detail",
+    desc: "+91 63591 20081",
+    href: "tel:+916359120081",
   },
 ];
 
@@ -58,7 +66,7 @@ const ProgramDetailsCorner = React.memo(function ProgramDetailsCorner({
   programValueInr: number;
 }) {
   return (
-    <aside className="relative z-10 lg:w-[295px] xl:w-[320px] shrink-0 border-t lg:border-t-0 lg:border-r border-white/[0.08] px-5 py-5 sm:px-8 sm:py-6 lg:pl-7 lg:pr-6 lg:pt-24 lg:pb-7 flex flex-col justify-center">
+    <aside className="relative z-10 lg:w-[295px] xl:w-[320px] shrink-0 border-t lg:border-t-0 lg:border-r border-white/[0.08] px-5 py-5 sm:px-8 sm:py-6 lg:pl-7 lg:pr-6 lg:pt-20 lg:pb-5 flex flex-col justify-center">
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-display text-2xl sm:text-[28px] font-extrabold text-white tracking-tight leading-none">
@@ -76,9 +84,9 @@ const ProgramDetailsCorner = React.memo(function ProgramDetailsCorner({
         </p>
       </div>
 
-      <div className="h-px bg-white/[0.08] my-3.5 lg:my-4" />
+      <div className="h-px bg-white/[0.08] my-3.5" />
 
-      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
         {PROGRAM_HIGHLIGHTS.map((item) => {
           const Icon = item.icon;
           return (
@@ -92,9 +100,18 @@ const ProgramDetailsCorner = React.memo(function ProgramDetailsCorner({
                 <div className="text-xs sm:text-[13px] font-semibold text-white leading-tight">
                   {item.title}
                 </div>
-                <div className="text-[11px] text-zinc-400 leading-snug mt-0.5">
-                  {item.desc}
-                </div>
+                {item.href ? (
+                  <a
+                    href={item.href}
+                    className="inline-block text-[11px] font-medium text-zinc-300 hover:text-white leading-snug mt-0.5 transition"
+                  >
+                    {item.desc}
+                  </a>
+                ) : (
+                  <div className="text-[11px] text-zinc-400 leading-snug mt-0.5">
+                    {item.desc}
+                  </div>
+                )}
               </div>
             </li>
           );

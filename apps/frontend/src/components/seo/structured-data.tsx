@@ -20,9 +20,10 @@ export function InternshipStructuredData({
         name: "Emperor Smart Solutions Pvt. Ltd.",
         url: cleanUrl,
         logo: `${cleanUrl}/logo.webp`,
+        telephone: "+91-63591-20081",
         address: {
           "@type": "PostalAddress",
-          streetAddress: "202, Shitiratna Complex, Panchvati, Navrangpura",
+          streetAddress: "202, Shitiratna Complex, Law Garden",
           addressLocality: "Ahmedabad",
           addressRegion: "Gujarat",
           postalCode: "380009",
@@ -35,10 +36,11 @@ export function InternshipStructuredData({
         name: "Emperor Smart Solutions — Software Engineering & AI Internship",
         url: cleanUrl,
         image: `${cleanUrl}/opengraph-image`,
+        telephone: "+91-63591-20081",
         priceRange: `₹${programValueInr.toLocaleString("en-IN")}`,
         address: {
           "@type": "PostalAddress",
-          streetAddress: "202, Shitiratna Complex, Panchvati, Navrangpura",
+          streetAddress: "202, Shitiratna Complex, Law Garden",
           addressLocality: "Ahmedabad",
           addressRegion: "Gujarat",
           postalCode: "380009",
@@ -83,7 +85,7 @@ export function InternshipStructuredData({
             name: "Emperor Smart Solutions Corporate Office",
             address: {
               "@type": "PostalAddress",
-              streetAddress: "202, Shitiratna Complex, Panchvati, Navrangpura",
+              streetAddress: "202, Shitiratna Complex, Law Garden",
               addressLocality: "Ahmedabad",
               addressRegion: "Gujarat",
               postalCode: "380009",
@@ -145,9 +147,9 @@ export function InternshipStructuredData({
           Full-Stack, Mobile &amp; AI Engineering Internship in Ahmedabad — Emperor Smart Solutions
         </h1>
         <p>
-          Join Emperor Smart Solutions Pvt. Ltd. at 202, Shitiratna Complex, Panchvati, Navrangpura,
-          Ahmedabad - 380009 for an intensive in-office industrial software engineering internship.
-          Apply online free (₹0). Complete all-inclusive post-selection program fee: ₹
+          Join Emperor Smart Solutions Pvt. Ltd. at 202, Shitiratna Complex, Law Garden, Ahmedabad
+          (Contact: +91 63591 20081) for an intensive in-office industrial software engineering
+          internship. Apply online free (₹0). Complete all-inclusive post-selection program fee: ₹
           {programValueInr.toLocaleString("en-IN")} (installments available).
         </p>
         <h2>Technologies &amp; Languages Covered</h2>

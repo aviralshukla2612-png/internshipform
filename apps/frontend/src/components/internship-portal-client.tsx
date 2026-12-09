@@ -166,7 +166,7 @@ export function InternshipPortalClient({
         headers: { "Content-Type": "application/json" },
         body: serialized,
         keepalive: true,
-      }).catch(() => {});
+      }).catch(() => { });
     },
     [],
   );
@@ -438,8 +438,8 @@ export function InternshipPortalClient({
   return (
     <div
       className={`bg-black text-white flex flex-col font-sans selection:bg-blue-600 selection:text-white ${isSiteRevealed
-          ? "min-h-[100svh] lg:h-[100svh] lg:overflow-hidden"
-          : "h-[100svh] overflow-hidden"
+        ? "min-h-[100svh] lg:h-[100svh] lg:overflow-hidden"
+        : "h-[100svh] overflow-hidden"
         }`}
     >
       {/* FULL-SCREEN PURE-BLACK BREAK-GLASS GATE */}
@@ -606,7 +606,10 @@ export function InternshipPortalClient({
           {/* ULTRA-MINIMAL 1-LINE FOOTER */}
           <footer className="border-t border-zinc-900 bg-black py-1.5 px-4 text-center text-[10px] text-zinc-500 shrink-0">
             © {new Date().getFullYear()} Emperor Smart Solutions Pvt. Ltd. | 202, Shitiratna
-            Complex, Panchvati, Navrangpura, Ahmedabad - 380009
+            Complex, Law Garden, Ahmedabad |{" "}
+            <a href="tel:+916359120081" className="hover:text-zinc-300 transition">
+              +91 63591 20081
+            </a>
           </footer>
         </div>
       )}
