@@ -444,6 +444,24 @@ export function GlassShatterOverlay({
     };
   }, []);
 
+  // Mark page hydrated & immediately replay any tap/click captured before React mounted
+  useEffect(() => {
+    const win = window as unknown as {
+      __essHydrated?: boolean;
+      __essPendingGlassTap?: { x: number; y: number; ts: number } | null;
+    };
+    win.__essHydrated = true;
+    delete document.documentElement.dataset.glassPending;
+
+    const pending = win.__essPendingGlassTap;
+    if (pending && Date.now() - pending.ts < 10_000 && stateRef.current === "intact") {
+      win.__essPendingGlassTap = null;
+      startShatter(pending.x, pending.y);
+    } else {
+      win.__essPendingGlassTap = null;
+    }
+  }, [startShatter]);
+
   if (glassState === "broken") {
     return null;
   }
@@ -451,6 +469,7 @@ export function GlassShatterOverlay({
   return (
     <div
       ref={containerRef}
+      data-glass-gate="true"
       className={`fixed inset-0 z-[100] w-screen h-[100svh] overflow-hidden ${
         glassState === "shattering" ? "pointer-events-none" : ""
       } ${isShaking ? "animate-impact-shake" : ""}`}
@@ -533,6 +552,7 @@ export function GlassShatterOverlay({
           >
             <button
               type="button"
+              data-glass-cta="true"
               onClick={(e) => {
                 e.stopPropagation();
                 startShatter(window.innerWidth * 0.5, window.innerHeight * 0.46);

@@ -322,3 +322,9 @@ body {
     animation: none;
   }
 }
+
+/* Instant visual feedback if visitor taps Break-Glass button milliseconds before React finishes hydrating */
+html[data-glass-pending="1"] [data-glass-cta="true"] {
+  opacity: 0.85;
+  transform: scale(0.97);
+}

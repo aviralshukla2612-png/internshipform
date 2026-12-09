@@ -9,6 +9,7 @@ import { captureAttributionFromUrl, trackMetaFunnelEvent } from "@/lib/marketing
 const PRIVATE_ADMIN_PREFIXES = [
   "/dashboard",
   "/applications",
+  "/partial-leads",
   "/candidates",
   "/interviews",
   "/feedback",

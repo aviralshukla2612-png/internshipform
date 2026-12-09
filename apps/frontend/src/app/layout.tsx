@@ -84,6 +84,70 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+const GOOGLE_FONTS_HREF =
+  "https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Outfit:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
+
+const FIRST_LOAD_BOOTSTRAP_SCRIPT = `
+(function(){
+  try {
+    // 1. Load Google Fonts stylesheet non-blocking (avoids blocking first-load hydration)
+    if (!document.getElementById('ess-gfonts')) {
+      var l = document.createElement('link');
+      l.id = 'ess-gfonts';
+      l.rel = 'stylesheet';
+      l.href = ${JSON.stringify(GOOGLE_FONTS_HREF)};
+      document.head.appendChild(l);
+    }
+
+    // 2. Capture clicks/taps on Break-Glass before React finishes hydrating (zero dead clicks)
+    function bufferTap(x, y, target) {
+      if (window.__essHydrated) return;
+      if (!target || !target.closest) return;
+      var gate = target.closest('[data-glass-gate="true"]');
+      if (!gate) return;
+      window.__essPendingGlassTap = {
+        x: typeof x === 'number' && x > 0 ? x : window.innerWidth * 0.5,
+        y: typeof y === 'number' && y > 0 ? y : window.innerHeight * 0.46,
+        ts: Date.now()
+      };
+      document.documentElement.dataset.glassPending = '1';
+    }
+    document.addEventListener('click', function(e) {
+      bufferTap(e.clientX, e.clientY, e.target);
+    }, true);
+    document.addEventListener('touchend', function(e) {
+      var t = e.changedTouches && e.changedTouches[0];
+      bufferTap(t ? t.clientX : 0, t ? t.clientY : 0, e.target);
+    }, { capture: true, passive: true });
+
+    // 3. Auto-recover once if an in-app browser restores stale HTML after a deploy (ChunkLoadError / 404 chunk)
+    function recoverStaleChunk() {
+      try {
+        var now = Date.now();
+        var last = Number(sessionStorage.getItem('__ess_chunk_reload') || '0');
+        if (now - last > 15000) {
+          sessionStorage.setItem('__ess_chunk_reload', String(now));
+          window.location.reload();
+        }
+      } catch (_) {}
+    }
+    window.addEventListener('error', function(e) {
+      var el = e && e.target;
+      var src = el && (el.src || el.href);
+      if (typeof src === 'string' && src.indexOf('/_next/static/') !== -1) {
+        recoverStaleChunk();
+      }
+    }, true);
+    window.addEventListener('unhandledrejection', function(e) {
+      var msg = String((e && e.reason && (e.reason.message || e.reason.name)) || '');
+      if (msg.indexOf('ChunkLoadError') !== -1 || msg.indexOf('Loading chunk') !== -1) {
+        recoverStaleChunk();
+      }
+    });
+  } catch (_) {}
+})();
+`;
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -96,10 +160,11 @@ export default async function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
+        <link rel="preload" as="style" href={GOOGLE_FONTS_HREF} />
+        <script dangerouslySetInnerHTML={{ __html: FIRST_LOAD_BOOTSTRAP_SCRIPT }} />
+        <noscript>
+          <link href={GOOGLE_FONTS_HREF} rel="stylesheet" />
+        </noscript>
       </head>
       <body className="min-h-screen bg-black font-sans antialiased">
         <TrackingScripts config={marketingConfig} />

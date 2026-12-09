@@ -1,8 +1,20 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { apiClient, setStoredToken } from "@/lib/api";
+
+function isPublicPortalRoute(pathname: string | null): boolean {
+  if (!pathname) return true;
+  return (
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname === "/track" ||
+    pathname === "/jobs" ||
+    pathname.startsWith("/apply/")
+  );
+}
 
 interface AuthUser {
   id: string;
@@ -37,6 +49,7 @@ export function useAuth() {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [queryClient] = useState(() => new QueryClient({
     defaultOptions: {
       queries: {
@@ -50,12 +63,24 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check active session on load
+    // Skip /auth/me on public candidate routes, eliminating 401 console errors
+    // and unnecessary network contention during first-load hydration.
+    if (isPublicPortalRoute(pathname)) {
+      setIsLoading(false);
+      return;
+    }
+
+    if (user) {
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
     apiClient<AuthUser>("/auth/me")
       .then((data) => setUser(data))
       .catch(() => setUser(null))
       .finally(() => setIsLoading(false));
-  }, []);
+  }, [pathname, user]);
 
   const login = (newUser: AuthUser) => {
     setUser(newUser);

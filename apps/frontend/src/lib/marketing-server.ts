@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 export interface PublicMarketingConfig {
   metaPixelId: string;
   metaDomainVerification: string;
@@ -33,7 +35,20 @@ export function getEnvFallbackMarketingConfig(): PublicMarketingConfig {
   };
 }
 
-export async function getPublicMarketingConfigServer(): Promise<PublicMarketingConfig> {
+const CONFIG_CACHE_TTL_MS = 30_000;
+let cachedServerConfig: { data: PublicMarketingConfig; expiresAt: number } | null = null;
+let inFlightConfigPromise: Promise<PublicMarketingConfig> | null = null;
+
+async function fetchPublicMarketingConfigOnce(): Promise<PublicMarketingConfig> {
+  const now = Date.now();
+  if (cachedServerConfig && cachedServerConfig.expiresAt > now) {
+    return cachedServerConfig.data;
+  }
+
+  if (inFlightConfigPromise) {
+    return inFlightConfigPromise;
+  }
+
   const fallback = getEnvFallbackMarketingConfig();
   const publicApiUrl = process.env.NEXT_PUBLIC_API_URL || "";
   const apiOriginFromPublic = publicApiUrl.startsWith("http")
@@ -44,20 +59,34 @@ export async function getPublicMarketingConfigServer(): Promise<PublicMarketingC
     apiOriginFromPublic ||
     "http://127.0.0.1:4000";
 
-  try {
-    const res = await fetch(`${backendOrigin}/api/v1/marketing/config`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(1500),
-    });
+  inFlightConfigPromise = (async () => {
+    try {
+      const res = await fetch(`${backendOrigin}/api/v1/marketing/config`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(800),
+      });
 
-    if (!res.ok) return fallback;
-    const data = await res.json();
-    return {
-      ...fallback,
-      ...data,
-      companyWebsite: data?.companyWebsite || fallback.companyWebsite,
-    };
-  } catch {
-    return fallback;
-  }
+      if (!res.ok) return fallback;
+      const data = await res.json();
+      const merged: PublicMarketingConfig = {
+        ...fallback,
+        ...data,
+        companyWebsite: data?.companyWebsite || fallback.companyWebsite,
+      };
+      cachedServerConfig = {
+        data: merged,
+        expiresAt: Date.now() + CONFIG_CACHE_TTL_MS,
+      };
+      return merged;
+    } catch {
+      return cachedServerConfig?.data || fallback;
+    } finally {
+      inFlightConfigPromise = null;
+    }
+  })();
+
+  return inFlightConfigPromise;
 }
+
+// Per-request React cache() + 30s in-memory TTL prevents 3x redundant SSR calls per page load
+export const getPublicMarketingConfigServer = cache(fetchPublicMarketingConfigOnce);
